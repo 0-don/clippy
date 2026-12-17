@@ -13,8 +13,13 @@ use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
-pub async fn open_new_window(window_name: WebWindow, title: Option<String>) {
-    open_window(window_name, title).await;
+pub async fn open_new_window(
+    window_name: WebWindow,
+    title: Option<String>,
+) -> Result<(), CommandError> {
+    open_window(window_name, title)
+        .await
+        .map_err(|e| CommandError::new(&e.to_string()))
 }
 
 #[tauri::command]

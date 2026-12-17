@@ -20,12 +20,13 @@ use tauri_plugin_positioner::{Position, WindowExt};
 pub fn setup_window() {
     #[cfg(any(windows, target_os = "macos"))]
     {
-        get_main_window()
+        let window = get_main_window();
+        if let Err(e) = window
             .set_decorations(false)
-            .expect("Failed to set decorations");
-        get_main_window()
-            .set_shadow(false)
-            .expect("Failed to set shadow");
+            .and_then(|_| window.set_shadow(false))
+        {
+            printlog!("window: failed to remove decorations: {e}");
+        }
 
         // Apply the persisted glass preference on startup (no-op on Linux).
         apply_window_effect(get_global_settings().glass);
@@ -148,22 +149,24 @@ fn apply_macos_effect(window: &tauri::WebviewWindow, glass: bool) {
 }
 
 pub fn toggle_main_window() {
-    if get_main_window()
-        .is_visible()
-        .expect("Failed to check if window is visible")
-    {
+    if let Err(e) = toggle() {
+        printlog!("window: toggle failed: {e}");
+    }
+}
+
+fn toggle() -> tauri::Result<()> {
+    let window = get_main_window();
+    if window.is_visible()? {
         if let Some(tx) = get_window_stop_tx().take() {
             tx.send(()).unwrap_or(())
         }
 
-        get_main_window().hide().expect("Failed to hide window");
+        window.hide()?;
         unregister_hotkeys(false);
-        get_main_window()
-            .emit(
-                ListenEvent::EnableGlobalHotkeyEvent.to_string().as_str(),
-                false,
-            )
-            .expect("Failed to emit set global hotkey event");
+        window.emit(
+            ListenEvent::EnableGlobalHotkeyEvent.to_string().as_str(),
+            false,
+        )?;
     } else {
         // Must happen before the window is shown, while the window the user
         // came from still holds focus.
@@ -171,36 +174,34 @@ pub fn toggle_main_window() {
 
         // Sized before positioning: the cursor placement clamps against the
         // window's own dimensions, so it has to read the size it will have.
-        get_main_window()
-            .set_size(calculate_logical_size(MAIN_WINDOW_X, MAIN_WINDOW_Y))
-            .expect("Failed to set window size");
+        window.set_size(calculate_logical_size(MAIN_WINDOW_X, MAIN_WINDOW_Y))?;
 
-        update_main_window_position();
+        update_main_window_position()?;
 
-        get_main_window()
-            .emit(
-                ListenEvent::ChangeTab.to_string().as_str(),
-                HotkeyEvent::RecentClipboards.to_string().as_str(),
-            )
-            .expect("Failed to emit change tab event");
-        get_main_window().show().expect("Failed to show window");
+        window.emit(
+            ListenEvent::ChangeTab.to_string().as_str(),
+            HotkeyEvent::RecentClipboards.to_string().as_str(),
+        )?;
+        window.show()?;
 
         init_hotkey_event();
 
-        get_app()
-            .run_on_main_thread(|| get_main_window().set_focus().expect("Failed to set focus"))
-            .expect("Failed to run on main thread");
+        get_app().run_on_main_thread(|| {
+            if let Err(e) = get_main_window().set_focus() {
+                printlog!("window: failed to focus: {e}");
+            }
+        })?;
 
         init_encryption_password_lock();
     }
+    Ok(())
 }
 
-pub fn update_main_window_position() {
+fn update_main_window_position() -> tauri::Result<()> {
     let settings = get_global_settings();
 
     if settings.position == ClippyPosition::Cursor.to_string() {
-        position_window_near_cursor();
-        return;
+        return position_window_near_cursor();
     }
 
     let position = match settings.position.as_str() {
@@ -222,92 +223,72 @@ pub fn update_main_window_position() {
         _ => Position::BottomRight, // default fallback
     };
 
-    get_main_window()
-        .as_ref()
-        .window()
-        .move_window(position)
-        .expect("Failed to move window");
+    get_main_window().as_ref().window().move_window(position)
 }
 
-pub fn position_window_near_cursor() {
+fn position_window_near_cursor() -> tauri::Result<()> {
     let window = get_main_window();
 
-    match window.cursor_position() {
-        Ok(cursor_position) => {
-            // The window reports 0x0 until it has been shown at least once, so
-            // the size it is about to be given is used instead. Reading it back
-            // would clamp against nothing and push the window off screen.
-            let window_size = calculate_logical_size(MAIN_WINDOW_X, MAIN_WINDOW_Y);
+    let cursor_position = window.cursor_position()?;
+    // The window reports 0x0 until it has been shown at least once, so
+    // the size it is about to be given is used instead. Reading it back
+    // would clamp against nothing and push the window off screen.
+    let window_size = calculate_logical_size(MAIN_WINDOW_X, MAIN_WINDOW_Y);
 
-            // Get all monitors
-            let all_monitors = window
-                .available_monitors()
-                .expect("Failed to get available monitors");
+    let containing_monitor = window
+        .available_monitors()?
+        .into_iter()
+        .find(|monitor| {
+            let pos = monitor.position();
+            let size = monitor.size();
+            let monitor_x_range = pos.x..(pos.x + size.width as i32);
+            let monitor_y_range = pos.y..(pos.y + size.height as i32);
 
-            // Find the monitor containing the cursor
-            let containing_monitor = all_monitors
-                .into_iter()
-                .find(|monitor| {
-                    let pos = monitor.position();
-                    let size = monitor.size();
-                    let monitor_x_range = pos.x..(pos.x + size.width as i32);
-                    let monitor_y_range = pos.y..(pos.y + size.height as i32);
+            monitor_x_range.contains(&(cursor_position.x as i32))
+                && monitor_y_range.contains(&(cursor_position.y as i32))
+        })
+        .or(window.primary_monitor()?);
+    let Some(containing_monitor) = containing_monitor else {
+        return Ok(());
+    };
 
-                    monitor_x_range.contains(&(cursor_position.x as i32))
-                        && monitor_y_range.contains(&(cursor_position.y as i32))
-                })
-                .unwrap_or_else(|| {
-                    printlog!("Cursor not found in any monitor, using primary");
-                    window
-                        .primary_monitor()
-                        .expect("Failed to get primary monitor")
-                        .expect("No primary monitor found")
-                });
+    let scale_factor = containing_monitor.scale_factor();
+    let monitor_pos = containing_monitor.position();
+    let monitor_size = containing_monitor.size();
 
-            let scale_factor = containing_monitor.scale_factor();
-            let monitor_pos = containing_monitor.position();
-            let monitor_size = containing_monitor.size();
+    #[cfg(windows)]
+    let (cursor_x, cursor_y) = (
+        cursor_position.x / scale_factor,
+        cursor_position.y / scale_factor,
+    );
+    #[cfg(not(windows))]
+    let (cursor_x, cursor_y) = (cursor_position.x, cursor_position.y);
 
-            #[cfg(windows)]
-            let (cursor_x, cursor_y) = (
-                cursor_position.x / scale_factor,
-                cursor_position.y / scale_factor,
-            );
-            #[cfg(not(windows))]
-            let (cursor_x, cursor_y) = (cursor_position.x, cursor_position.y);
+    let pos = PhysicalPosition::new(
+        (cursor_x * scale_factor) as i32,
+        (cursor_y * scale_factor) as i32,
+    );
 
-            let pos = PhysicalPosition::new(
-                (cursor_x * scale_factor) as i32,
-                (cursor_y * scale_factor) as i32,
-            );
+    let monitor_bounds = (
+        (monitor_pos.x as f64 * scale_factor) as i32,
+        (monitor_pos.y as f64 * scale_factor) as i32,
+        ((monitor_pos.x as f64 + monitor_size.width as f64) * scale_factor) as i32,
+        ((monitor_pos.y as f64 + monitor_size.height as f64) * scale_factor) as i32,
+    );
 
-            let monitor_bounds = (
-                (monitor_pos.x as f64 * scale_factor) as i32,
-                (monitor_pos.y as f64 * scale_factor) as i32,
-                ((monitor_pos.x as f64 + monitor_size.width as f64) * scale_factor) as i32,
-                ((monitor_pos.y as f64 + monitor_size.height as f64) * scale_factor) as i32,
-            );
+    let window_width = (window_size.width as f64 * scale_factor) as i32;
+    let window_height = (window_size.height as f64 * scale_factor) as i32;
 
-            let window_width = (window_size.width as f64 * scale_factor) as i32;
-            let window_height = (window_size.height as f64 * scale_factor) as i32;
+    let final_pos = PhysicalPosition::new(
+        pos.x
+            .max(monitor_bounds.0)
+            .min(monitor_bounds.2 - window_width),
+        pos.y
+            .max(monitor_bounds.1)
+            .min(monitor_bounds.3 - window_height),
+    );
 
-            let final_pos = PhysicalPosition::new(
-                pos.x
-                    .max(monitor_bounds.0)
-                    .min(monitor_bounds.2 - window_width),
-                pos.y
-                    .max(monitor_bounds.1)
-                    .min(monitor_bounds.3 - window_height),
-            );
-
-            window
-                .set_position(final_pos)
-                .expect("Failed to set window position");
-        }
-        Err(e) => {
-            printlog!("Failed to get cursor position: {:?}", e);
-        }
-    }
+    window.set_position(final_pos)
 }
 
 pub fn calculate_thumbnail_dimensions(width: u32, height: u32) -> (u32, u32) {
@@ -350,13 +331,13 @@ pub fn refresh_window_titles() {
     }
 }
 
-pub async fn create_about_window(title: Option<String>) {
+async fn create_about_window(title: Option<String>) -> tauri::Result<()> {
     let app = get_app();
 
     // Close existing window if it exists
     if let Some(window) = app.get_webview_window(WebWindow::About.to_string().as_str()) {
         printlog!("closing existing about window");
-        window.close().expect("Failed to close window");
+        window.close()?;
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
 
@@ -368,20 +349,17 @@ pub async fn create_about_window(title: Option<String>) {
     .title(title.unwrap_or_else(|| current_window_title(WebWindow::About)))
     .inner_size(ABOUT_WINDOW_X as f64, ABOUT_WINDOW_Y as f64)
     .always_on_top(true)
-    .build()
-    .expect("Failed to build window");
+    .build()?;
 
-    window
-        .set_size(calculate_logical_size(ABOUT_WINDOW_X, ABOUT_WINDOW_Y))
-        .expect("Failed to set window size");
+    window.set_size(calculate_logical_size(ABOUT_WINDOW_X, ABOUT_WINDOW_Y))
 }
 
-pub async fn create_settings_window(title: Option<String>) {
+async fn create_settings_window(title: Option<String>) -> tauri::Result<()> {
     let app = get_app();
 
     // Close existing window if it exists
     if let Some(window) = app.get_webview_window(WebWindow::Settings.to_string().as_str()) {
-        window.close().expect("Failed to close window");
+        window.close()?;
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
 
@@ -394,23 +372,21 @@ pub async fn create_settings_window(title: Option<String>) {
     .inner_size(SETTINGS_WINDOW_X as f64, SETTINGS_WINDOW_Y as f64)
     .always_on_top(true)
     .transparent(true)
-    .build()
-    .expect("Failed to build window");
+    .build()?;
 
-    window
-        .set_size(calculate_logical_size(SETTINGS_WINDOW_X, SETTINGS_WINDOW_Y))
-        .expect("Failed to set window size");
+    window.set_size(calculate_logical_size(SETTINGS_WINDOW_X, SETTINGS_WINDOW_Y))?;
 
     // Match the main window's glass preference so the Settings window is
     // consistent (frosted when glass is on, opaque otherwise).
     apply_window_effect_to(window, get_global_settings().glass);
+    Ok(())
 }
 
-pub async fn open_window(window_name: WebWindow, title: Option<String>) {
+pub async fn open_window(window_name: WebWindow, title: Option<String>) -> tauri::Result<()> {
     match window_name {
         WebWindow::About => create_about_window(title).await,
         WebWindow::Settings => create_settings_window(title).await,
-        _ => {}
+        _ => Ok(()),
     }
 }
 
@@ -429,19 +405,13 @@ pub fn get_monitor_scale_factor() -> f32 {
     }
 
     // Fall back to Tauri's method if not X11 or if X11 scaling factor detection failed
-    if let Some(monitor) = get_main_window()
+    let window = get_main_window();
+    window
         .current_monitor()
-        .expect("Failed to get monitors")
-    {
-        monitor.scale_factor() as f32
-    } else if let Some(primary_monitor) = get_main_window()
-        .primary_monitor()
-        .expect("Failed to get monitors")
-    {
-        primary_monitor.scale_factor() as f32
-    } else {
-        1.0 // Fallback default scale factor
-    }
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten())
+        .map_or(1.0, |monitor| monitor.scale_factor() as f32)
 }
 
 // Helper function to get X11 scaling factor

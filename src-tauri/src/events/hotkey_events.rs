@@ -108,15 +108,14 @@ pub async fn parse_hotkey_event(key: &Key) {
             let _ = sync_authenticate_toggle().await;
         }
         Some(e @ (HotkeyEvent::Settings | HotkeyEvent::About)) => {
-            open_window(
-                WebWindow::iter()
-                    .find(|window| {
-                        window.to_string().to_lowercase() == e.to_string().to_lowercase()
-                    })
-                    .expect("Failed to find window"),
-                None,
-            )
-            .await
+            let window = if e == HotkeyEvent::Settings {
+                WebWindow::Settings
+            } else {
+                WebWindow::About
+            };
+            if let Err(e) = open_window(window, None).await {
+                printlog!("window: failed to open: {e}");
+            }
         }
 
         Some(HotkeyEvent::Exit) => get_app().exit(1),
