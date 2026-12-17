@@ -1,4 +1,5 @@
 use crate::{
+    prelude::*,
     service::{
         p2p,
         settings::{get_global_settings, init_settings_window, set_global_settings},
@@ -71,19 +72,22 @@ pub async fn sync_limit_change(sync_limit: i32) -> Result<settings::Model, Comma
     if settings.sync {
         let remote_settings = settings.clone();
         tauri::async_runtime::spawn(async move {
-            let provider = get_sync_provider().await;
-            let remote_clipboards = provider
-                .fetch_all_clipboards()
-                .await
-                .expect("Failed to fetch all clipboards");
-            provider
-                .cleanup_old_clipboards(&remote_clipboards)
-                .await
-                .expect("Failed to cleanup old clipboards");
-
-            upsert_settings_sync(&remote_settings, false)
-                .await
-                .expect("Failed to upsert settings");
+            let Ok(provider) = get_sync_provider().await else {
+                return;
+            };
+            let cleaned = match provider.fetch_all_clipboards().await {
+                Ok(remote) => provider
+                    .cleanup_old_clipboards(&remote)
+                    .await
+                    .map_err(|e| e.to_string()),
+                Err(e) => Err(e.to_string()),
+            };
+            if let Err(e) = cleaned {
+                printlog!("(remote) failed to apply the new sync limit: {}", e);
+            }
+            if let Err(e) = upsert_settings_sync(&remote_settings, false).await {
+                printlog!("(remote) failed to upload settings: {:?}", e);
+            }
         });
     }
 

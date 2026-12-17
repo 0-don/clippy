@@ -60,6 +60,15 @@ impl CommandError {
     }
 }
 
+impl std::fmt::Display for CommandError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let CommandError::Error(msg) = self;
+        f.write_str(msg)
+    }
+}
+
+impl std::error::Error for CommandError {}
+
 impl From<sea_orm::DbErr> for CommandError {
     fn from(err: sea_orm::DbErr) -> Self {
         CommandError::Error(err.to_string())
@@ -78,8 +87,8 @@ impl From<std::io::Error> for CommandError {
     }
 }
 
-impl From<Box<dyn std::error::Error>> for CommandError {
-    fn from(err: Box<dyn std::error::Error>) -> Self {
+impl From<Box<dyn std::error::Error + Send + Sync>> for CommandError {
+    fn from(err: Box<dyn std::error::Error + Send + Sync>) -> Self {
         CommandError::Error(err.to_string())
     }
 }

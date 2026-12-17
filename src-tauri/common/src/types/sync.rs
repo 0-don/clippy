@@ -5,6 +5,8 @@ use sea_orm::prelude::Uuid;
 use serde_json::Value;
 use std::collections::HashMap;
 
+pub type SyncError = Box<dyn std::error::Error + Send + Sync>;
+
 #[derive(Clone, Debug)]
 pub struct Clippy {
     pub id: Uuid,
@@ -50,72 +52,53 @@ pub struct DeviceInfo {
 pub trait SyncProvider: Send + Sync {
     async fn account_email(&self) -> Option<String>;
 
-    async fn upsert_device(&self, device: &DeviceInfo) -> Result<(), Box<dyn std::error::Error>>;
+    async fn upsert_device(&self, device: &DeviceInfo) -> Result<(), SyncError>;
 
-    async fn list_devices(&self) -> Result<Vec<DeviceInfo>, Box<dyn std::error::Error>>;
+    async fn list_devices(&self) -> Result<Vec<DeviceInfo>, SyncError>;
 
     async fn remove_device(&self, id: &str);
 
     /// Leaves a command for a device that could not be reached directly.
-    async fn push_remote_command(
-        &self,
-        device_id: &str,
-        payload: &str,
-    ) -> Result<(), Box<dyn std::error::Error>>;
+    async fn push_remote_command(&self, device_id: &str, payload: &str) -> Result<(), SyncError>;
 
     /// Returns and deletes the commands left for this device.
-    async fn take_remote_commands(
-        &self,
-        device_id: &str,
-    ) -> Result<Vec<String>, Box<dyn std::error::Error>>;
+    async fn take_remote_commands(&self, device_id: &str) -> Result<Vec<String>, SyncError>;
 
-    async fn fetch_all_clipboards(&self) -> Result<Vec<Clippy>, Box<dyn std::error::Error>>;
+    async fn fetch_all_clipboards(&self) -> Result<Vec<Clippy>, SyncError>;
 
     async fn compare_and_fetch_new_clipboards(
         &self,
         local_clipboards: &HashMap<Uuid, (bool, NaiveDateTime)>,
         remote_clipboards: &[Clippy],
-    ) -> Result<Vec<FullClipboardDto>, Box<dyn std::error::Error>>;
+    ) -> Result<Vec<FullClipboardDto>, SyncError>;
 
     async fn upload_new_clipboards(
         &self,
         new_local_clipboards: &[FullClipboardDto],
         remote_clipboards: &[Clippy],
-    ) -> Result<Vec<Clippy>, Box<dyn std::error::Error>>;
+    ) -> Result<Vec<Clippy>, SyncError>;
 
-    async fn mark_for_deletion(&self, clippy: &Clippy);
+    async fn mark_for_deletion(&self, clippy: &Clippy) -> Result<(), SyncError>;
 
     async fn delete_clipboard(&self, clippy: &Clippy);
 
-    async fn download_by_id(
-        &self,
-        id: &str,
-    ) -> Result<FullClipboardDto, Box<dyn std::error::Error>>;
+    async fn download_by_id(&self, id: &str) -> Result<FullClipboardDto, SyncError>;
 
-    async fn upload_clipboard(
-        &self,
-        clipboard: &FullClipboardDto,
-    ) -> Result<Clippy, Box<dyn std::error::Error>>;
+    async fn upload_clipboard(&self, clipboard: &FullClipboardDto) -> Result<Clippy, SyncError>;
 
     async fn update_clipboard(
         &self,
         local_clipboard: &FullClipboardDto,
         remote_clipboard: &Clippy,
-    ) -> Result<(), Box<dyn std::error::Error>>;
+    ) -> Result<(), SyncError>;
 
-    async fn star_clipboard(&self, clippy: &FullClipboardDto);
+    async fn star_clipboard(&self, clippy: &FullClipboardDto) -> Result<(), SyncError>;
 
-    async fn cleanup_old_clipboards(
-        &self,
-        remote_clipboards: &[Clippy],
-    ) -> Result<(), Box<dyn std::error::Error>>;
+    async fn cleanup_old_clipboards(&self, remote_clipboards: &[Clippy]) -> Result<(), SyncError>;
 
-    async fn upsert_settings(
-        &self,
-        settings: &HashMap<String, Value>,
-    ) -> Result<(), Box<dyn std::error::Error>>;
+    async fn upsert_settings(&self, settings: &HashMap<String, Value>) -> Result<(), SyncError>;
 
-    async fn get_settings(&self) -> Result<HashMap<String, Value>, Box<dyn std::error::Error>>;
+    async fn get_settings(&self) -> Result<HashMap<String, Value>, SyncError>;
 
     async fn is_authenticated(&self) -> bool;
 }

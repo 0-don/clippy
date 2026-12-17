@@ -53,11 +53,8 @@ async fn encrypt_all_clipboards_internal() -> Result<(), CommandError> {
         // Stop the sync manager before making changes
         get_sync_manager().lock().await.stop().await;
 
-        let provider = get_sync_provider().await;
-        let remote_clipboards = provider
-            .fetch_all_clipboards()
-            .await
-            .expect("Failed to fetch remote clipboards");
+        let provider = get_sync_provider().await?;
+        let remote_clipboards = provider.fetch_all_clipboards().await?;
 
         // Download all remote clipboards with progress logging
         let download_total = remote_clipboards.len();

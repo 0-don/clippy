@@ -6,11 +6,14 @@ use common::{
 use sea_orm::prelude::Uuid;
 pub mod google_drive;
 
+/// For log lines only: a UUID without a timestamp shows as the epoch.
 pub fn uuid_to_datetime(uuid: &Uuid) -> NaiveDateTime {
-    let ts = uuid.get_timestamp().expect("Not a time-based UUID");
-    let (secs, nanos) = ts.to_unix();
-    DateTime::from_timestamp(secs as i64, nanos)
-        .expect("Invalid timestamp")
+    uuid.get_timestamp()
+        .and_then(|ts| {
+            let (secs, nanos) = ts.to_unix();
+            DateTime::from_timestamp(secs as i64, nanos)
+        })
+        .unwrap_or_default()
         .naive_utc()
 }
 

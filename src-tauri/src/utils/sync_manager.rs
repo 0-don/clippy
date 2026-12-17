@@ -6,7 +6,7 @@ use crate::service::{
     sync::{get_sync_provider, get_sync_status, update_sync_status},
 };
 use crate::service::p2p;
-use common::types::sync::{SyncProvider, SyncState};
+use common::types::sync::{SyncError, SyncProvider, SyncState};
 use std::sync::{
     atomic::{AtomicI64, Ordering},
     Mutex,
@@ -53,8 +53,8 @@ impl SyncManager {
     }
 
     /// Returns false when the provider is no longer signed in.
-    async fn sync_job() -> Result<bool, Box<dyn std::error::Error>> {
-        let provider = get_sync_provider().await;
+    async fn sync_job() -> Result<bool, SyncError> {
+        let provider = get_sync_provider().await?;
         if !provider.is_authenticated().await {
             return Ok(false);
         }
@@ -79,9 +79,7 @@ impl SyncManager {
                 .map(|clipboard| clipboard.id)
                 .collect();
 
-            delete_clipboards_db(deleted_clipboards, None)
-                .await
-                .expect("Error deleting clipboards");
+            delete_clipboards_db(deleted_clipboards, None).await?;
 
             let new_clipboards = provider
                 .compare_and_fetch_new_clipboards(&local_clipboards, &remote_clipboards)

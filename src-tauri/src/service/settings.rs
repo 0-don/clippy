@@ -202,7 +202,7 @@ pub async fn update_settings_commands(
 
 pub async fn update_settings_from_sync(
     remote_settings: HashMap<String, serde_json::Value>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<(), common::types::sync::SyncError> {
     // Return early if no settings to process
     if remote_settings.is_empty() {
         return Ok(());

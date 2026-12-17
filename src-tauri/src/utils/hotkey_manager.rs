@@ -130,7 +130,7 @@ fn insert_window_hotkey_into_store(key: Key) {
     hotkeys_lock.insert(key.id, key);
 }
 
-pub async fn upsert_hotkeys_in_store() -> Result<(), Box<dyn std::error::Error>> {
+pub async fn upsert_hotkeys_in_store() -> Result<(), common::types::sync::SyncError> {
     // Clear both stores
     get_global_hotkey_store().clear();
     get_window_hotkey_store().clear();

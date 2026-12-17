@@ -15,7 +15,7 @@ use common::{
     types::{
         enums::ListenEvent,
         orm_query::FullClipboardDto,
-        sync::{Clippy, DeviceInfo, GoogleDriveProvider, SyncProvider},
+        sync::{Clippy, DeviceInfo, GoogleDriveProvider, SyncError, SyncProvider},
         types::{CommandError, Progress},
     },
 };
@@ -50,11 +50,11 @@ impl InstalledFlowDelegate for BrowserUrlOpenFlowDelegate {
             get_app()
                 .state::<Clipboard>()
                 .write_text(url.to_string())
-                .expect("Failed to write URL to clipboard");
+                .map_err(|e| e.to_string())?;
             get_app()
                 .opener()
                 .open_url(url, None::<String>)
-                .expect("Failed to open URL");
+                .map_err(|e| e.to_string())?;
             Ok(String::new())
         })
     }
@@ -168,7 +168,12 @@ impl GoogleDriveProviderImpl {
                     update_settings_synchronize_db(true).await.ok();
                     return Ok(provider);
                 }
-                printlog!("auth attempt {}/{} failed, retrying in {}s", attempt, AUTH_MAX_RETRIES, AUTH_RETRY_INTERVAL_SECS);
+                printlog!(
+                    "auth attempt {}/{} failed, retrying in {}s",
+                    attempt,
+                    AUTH_MAX_RETRIES,
+                    AUTH_RETRY_INTERVAL_SECS
+                );
                 tokio::time::sleep(Duration::from_secs(AUTH_RETRY_INTERVAL_SECS)).await;
             }
             printlog!("all retries failed, opening browser");
@@ -182,7 +187,7 @@ impl GoogleDriveProviderImpl {
         Ok(provider)
     }
 
-    async fn fetch_all_clipboard_files(&self) -> Result<Vec<File>, Box<dyn std::error::Error>> {
+    async fn fetch_all_clipboard_files(&self) -> Result<Vec<File>, SyncError> {
         let mut all_files = Vec::new();
         let mut page_token = None;
 
@@ -213,7 +218,7 @@ impl GoogleDriveProviderImpl {
 
     /// All settings files, newest first. Older builds created a new file on
     /// every save, so there can be many.
-    async fn list_settings_files(&self) -> Result<Vec<File>, Box<dyn std::error::Error>> {
+    async fn list_settings_files(&self) -> Result<Vec<File>, SyncError> {
         let (_, file_list) = self
             .0
             .hub
@@ -230,7 +235,7 @@ impl GoogleDriveProviderImpl {
         Ok(file_list.files.unwrap_or_default())
     }
 
-    async fn list_device_files(&self) -> Result<Vec<File>, Box<dyn std::error::Error>> {
+    async fn list_device_files(&self) -> Result<Vec<File>, SyncError> {
         let (_, file_list) = self
             .0
             .hub
@@ -246,14 +251,14 @@ impl GoogleDriveProviderImpl {
         Ok(file_list.files.unwrap_or_default())
     }
 
-    async fn find_settings_file(&self) -> Result<Option<File>, Box<dyn std::error::Error>> {
+    async fn find_settings_file(&self) -> Result<Option<File>, SyncError> {
         Ok(self.list_settings_files().await?.into_iter().next())
     }
 }
 
 #[async_trait::async_trait]
 impl SyncProvider for GoogleDriveProviderImpl {
-    async fn upsert_device(&self, device: &DeviceInfo) -> Result<(), Box<dyn std::error::Error>> {
+    async fn upsert_device(&self, device: &DeviceInfo) -> Result<(), SyncError> {
         let name = format!("{}{}.json", DEVICE_FILE_PREFIX, device.id);
         let content = serde_json::to_string(device)?;
         let existing = self
@@ -292,7 +297,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(())
     }
 
-    async fn list_devices(&self) -> Result<Vec<DeviceInfo>, Box<dyn std::error::Error>> {
+    async fn list_devices(&self) -> Result<Vec<DeviceInfo>, SyncError> {
         let files = self.list_device_files().await?;
         let mut devices = Vec::new();
         for file in files {
@@ -314,11 +319,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(devices)
     }
 
-    async fn push_remote_command(
-        &self,
-        device_id: &str,
-        payload: &str,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    async fn push_remote_command(&self, device_id: &str, payload: &str) -> Result<(), SyncError> {
         let file = File {
             name: Some(format!(
                 "{}{}_{}.json",
@@ -335,15 +336,15 @@ impl SyncProvider for GoogleDriveProviderImpl {
             .files()
             .create(file)
             .add_scope(Scope::Appdata.as_ref())
-            .upload(Cursor::new(payload.to_string()), "application/json".parse()?)
+            .upload(
+                Cursor::new(payload.to_string()),
+                "application/json".parse()?,
+            )
             .await?;
         Ok(())
     }
 
-    async fn take_remote_commands(
-        &self,
-        device_id: &str,
-    ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    async fn take_remote_commands(&self, device_id: &str) -> Result<Vec<String>, SyncError> {
         let (_, file_list) = self
             .0
             .hub
@@ -360,7 +361,12 @@ impl SyncProvider for GoogleDriveProviderImpl {
             .await?;
 
         let mut payloads = Vec::new();
-        for id in file_list.files.unwrap_or_default().into_iter().filter_map(|f| f.id) {
+        for id in file_list
+            .files
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|f| f.id)
+        {
             let downloaded = self
                 .0
                 .hub
@@ -370,7 +376,9 @@ impl SyncProvider for GoogleDriveProviderImpl {
                 .add_scope(Scope::Appdata.as_ref())
                 .doit()
                 .await;
-            let Ok((mut response, _)) = downloaded else { continue };
+            let Ok((mut response, _)) = downloaded else {
+                continue;
+            };
             let body = response.body_mut().collect().await?.to_bytes();
 
             // A command that cannot be removed would run again on every poll.
@@ -392,8 +400,13 @@ impl SyncProvider for GoogleDriveProviderImpl {
 
     async fn remove_device(&self, id: &str) {
         let name = format!("{}{}.json", DEVICE_FILE_PREFIX, id);
-        let Ok(files) = self.list_device_files().await else { return };
-        for file in files.into_iter().filter(|f| f.name.as_deref() == Some(name.as_str())) {
+        let Ok(files) = self.list_device_files().await else {
+            return;
+        };
+        for file in files
+            .into_iter()
+            .filter(|f| f.name.as_deref() == Some(name.as_str()))
+        {
             if let Some(file_id) = file.id {
                 self.0
                     .hub
@@ -421,15 +434,16 @@ impl SyncProvider for GoogleDriveProviderImpl {
         about.user?.email_address
     }
 
-    async fn fetch_all_clipboards(&self) -> Result<Vec<Clippy>, Box<dyn std::error::Error>> {
+    async fn fetch_all_clipboards(&self) -> Result<Vec<Clippy>, SyncError> {
         let filelist = self.fetch_all_clipboard_files().await?;
         let mut clipboards = Vec::new();
         let mut seen_ids = std::collections::HashSet::new();
 
         for file in filelist {
-            if let Some(remote) =
-                parse_clipboard_info(&file.name.expect("No name"), &file.id.expect("No id"))
-            {
+            let (Some(name), Some(id)) = (file.name, file.id) else {
+                continue;
+            };
+            if let Some(remote) = parse_clipboard_info(&name, &id) {
                 // Only add if we haven't seen this ID before
                 if seen_ids.insert(remote.id) {
                     clipboards.push(remote);
@@ -468,7 +482,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         &self,
         local_clipboards: &HashMap<Uuid, (bool, NaiveDateTime)>,
         remote_clipboards: &[Clippy],
-    ) -> Result<Vec<FullClipboardDto>, Box<dyn std::error::Error>> {
+    ) -> Result<Vec<FullClipboardDto>, SyncError> {
         let mut new_clipboards = Vec::new();
 
         let total = remote_clipboards.len();
@@ -513,7 +527,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         &self,
         new_local_clipboards: &[FullClipboardDto],
         remote_clipboards: &[Clippy],
-    ) -> Result<Vec<Clippy>, Box<dyn std::error::Error>> {
+    ) -> Result<Vec<Clippy>, SyncError> {
         let mut new_clipboards = Vec::new();
 
         // Skip clipboards that were recently deleted
@@ -537,7 +551,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(new_clipboards)
     }
 
-    async fn mark_for_deletion(&self, clippy: &Clippy) {
+    async fn mark_for_deletion(&self, clippy: &Clippy) -> Result<(), SyncError> {
         let new_name = create_clipboard_filename(
             &clippy.id,
             &clippy.star,
@@ -557,10 +571,10 @@ impl SyncProvider for GoogleDriveProviderImpl {
             .update(file, &clippy.provider_id)
             .add_scope(Scope::Appdata.as_ref())
             .doit_without_upload()
-            .await
-            .expect("Failed to rename file");
+            .await?;
 
         printlog!("(remote) marked clipboard for deletion: {}", clippy.id);
+        Ok(())
     }
 
     async fn delete_clipboard(&self, clippy: &Clippy) {
@@ -574,10 +588,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
             .ok();
     }
 
-    async fn download_by_id(
-        &self,
-        id: &str,
-    ) -> Result<FullClipboardDto, Box<dyn std::error::Error>> {
+    async fn download_by_id(&self, id: &str) -> Result<FullClipboardDto, SyncError> {
         let (mut response, _) = self
             .0
             .hub
@@ -593,10 +604,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(serde_json::from_str(&content)?)
     }
 
-    async fn cleanup_old_clipboards(
-        &self,
-        remote_clipboards: &[Clippy],
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    async fn cleanup_old_clipboards(&self, remote_clipboards: &[Clippy]) -> Result<(), SyncError> {
         let sync_limit = get_global_settings().sync_limit as usize;
 
         // Get all non-starred clipboards
@@ -660,10 +668,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(())
     }
 
-    async fn upload_clipboard(
-        &self,
-        clipboard: &FullClipboardDto,
-    ) -> Result<Clippy, Box<dyn std::error::Error>> {
+    async fn upload_clipboard(&self, clipboard: &FullClipboardDto) -> Result<Clippy, SyncError> {
         let file_name = create_clipboard_filename(
             &clipboard.clipboard.id,
             &clipboard.clipboard.star,
@@ -700,18 +705,18 @@ impl SyncProvider for GoogleDriveProviderImpl {
             )
             .await?;
 
-        Ok(parse_clipboard_info(
-            file.name.as_ref().expect("No name"),
-            file.id.as_ref().expect("No id"),
-        )
-        .expect("Failed to parse clipboard info"))
+        let (Some(name), Some(id)) = (file.name, file.id) else {
+            return Err("Drive returned a file without name or id".into());
+        };
+        parse_clipboard_info(&name, &id)
+            .ok_or_else(|| format!("unparsable file name {name}").into())
     }
 
     async fn update_clipboard(
         &self,
         local_clipboard: &FullClipboardDto,
         remote_clipboard: &Clippy,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> Result<(), SyncError> {
         // Create new filename
         let new_name = create_clipboard_filename(
             &remote_clipboard.id,
@@ -751,11 +756,8 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(())
     }
 
-    async fn star_clipboard(&self, clippy: &FullClipboardDto) {
-        let clipboards = self
-            .fetch_all_clipboards()
-            .await
-            .expect("Failed to star fetch clipboards");
+    async fn star_clipboard(&self, clippy: &FullClipboardDto) -> Result<(), SyncError> {
+        let clipboards = self.fetch_all_clipboards().await?;
 
         let remote_clipboards = clipboards
             .iter()
@@ -770,20 +772,13 @@ impl SyncProvider for GoogleDriveProviderImpl {
                 clippy.clipboard.encrypted
             );
 
-            self.update_clipboard(clippy, remote_clipboard)
-                .await
-                .expect("Failed to star update clipboard");
+            self.update_clipboard(clippy, remote_clipboard).await
         } else {
-            self.upload_clipboard(clippy)
-                .await
-                .expect("Failed to star upload clipboard");
+            self.upload_clipboard(clippy).await.map(|_| ())
         }
     }
 
-    async fn upsert_settings(
-        &self,
-        settings: &HashMap<String, Value>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    async fn upsert_settings(&self, settings: &HashMap<String, Value>) -> Result<(), SyncError> {
         let content = serde_json::to_string(settings)?;
         let mut existing = self.list_settings_files().await?.into_iter();
 
@@ -830,9 +825,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
         Ok(())
     }
 
-    async fn get_settings(
-        &self,
-    ) -> Result<HashMap<String, serde_json::Value>, Box<dyn std::error::Error>> {
+    async fn get_settings(&self) -> Result<HashMap<String, serde_json::Value>, SyncError> {
         let file = match self.find_settings_file().await? {
             Some(f) => f,
             None => return Ok(HashMap::new()),
@@ -842,7 +835,7 @@ impl SyncProvider for GoogleDriveProviderImpl {
             .0
             .hub
             .files()
-            .get(&file.id.expect("No id"))
+            .get(&file.id.ok_or("settings file without id")?)
             .param("alt", "media")
             .acknowledge_abuse(true)
             .add_scope(Scope::Appdata.as_ref())
@@ -857,6 +850,11 @@ impl SyncProvider for GoogleDriveProviderImpl {
     }
 
     async fn is_authenticated(&self) -> bool {
-        self.0.hub.auth.get_token(&[Scope::Appdata.as_ref()]).await.is_ok()
+        self.0
+            .hub
+            .auth
+            .get_token(&[Scope::Appdata.as_ref()])
+            .await
+            .is_ok()
     }
 }

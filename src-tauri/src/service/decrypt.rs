@@ -44,11 +44,10 @@ where
 
     // Pull remote encrypted rows into the local DB first so pagination sees everything.
     let (provider, remote_clipboards) = if settings.sync {
-        let provider = get_sync_provider().await;
+        let provider = get_sync_provider().await?;
         let remote_clipboards = provider
             .fetch_all_clipboards()
-            .await
-            .expect("Failed to fetch remote clipboards");
+            .await?;
 
         let download_total = remote_clipboards.len();
         for (index, remote) in remote_clipboards.iter().enumerate() {
@@ -77,10 +76,7 @@ where
                 continue;
             }
 
-            // Bind to Option (dropping the non-Send error) before the next await so the
-            // command future stays Send.
-            let downloaded = provider.download_by_id(&remote.provider_id).await.ok();
-            if let Some(clipboard) = downloaded {
+            if let Ok(clipboard) = provider.download_by_id(&remote.provider_id).await {
                 upsert_clipboard_dto(clipboard).await?;
             }
         }

@@ -504,8 +504,12 @@ pub async fn star_clipboard_db(id: Uuid, star: bool) -> Result<bool, CommandErro
             .remove(0);
 
         tauri::async_runtime::spawn(async move {
-            let provider = get_sync_provider().await;
-            provider.star_clipboard(&clipboard).await
+            let Ok(provider) = get_sync_provider().await else {
+                return;
+            };
+            if let Err(e) = provider.star_clipboard(&clipboard).await {
+                printlog!("(remote) failed to star clipboard: {:?}", e);
+            }
         });
     }
 
@@ -602,33 +606,19 @@ pub async fn update_clipboard_content_db(
         let clipboard = load_clipboards_with_relations(vec![updated]).await.remove(0);
 
         tauri::async_runtime::spawn(async move {
-            let provider = get_sync_provider().await;
-
-            // Scoped so the non-Send error type from the fetch is dropped
-            // before the next await.
-            let existing = match provider.fetch_all_clipboards().await {
-                Ok(remote) => remote.into_iter().find(|r| r.id == id),
-                Err(e) => {
-                    printlog!("update_clipboard_content: failed to fetch remote: {e:?}");
-                    return;
-                }
+            let Ok(provider) = get_sync_provider().await else {
+                return;
             };
 
-            let failed = match &existing {
-                Some(existing) => provider
-                    .update_clipboard(&clipboard, existing)
-                    .await
-                    .err()
-                    .map(|e| format!("{e:?}")),
-                None => provider
-                    .upload_clipboard(&clipboard)
-                    .await
-                    .err()
-                    .map(|e| format!("{e:?}")),
+            let synced = match provider.fetch_all_clipboards().await {
+                Ok(remote) => match remote.into_iter().find(|r| r.id == id) {
+                    Some(existing) => provider.update_clipboard(&clipboard, &existing).await,
+                    None => provider.upload_clipboard(&clipboard).await.map(|_| ()),
+                },
+                Err(e) => Err(e),
             };
-
-            if let Some(failed) = failed {
-                printlog!("update_clipboard_content: sync failed: {failed}");
+            if let Err(e) = synced {
+                printlog!("update_clipboard_content: sync failed: {e:?}");
             }
         });
     }
@@ -687,7 +677,9 @@ pub async fn delete_clipboards_db(
             .collect();
 
         tauri::async_runtime::spawn(async move {
-            let provider = get_sync_provider().await;
+            let Ok(provider) = get_sync_provider().await else {
+                return;
+            };
 
             let clipboards = provider
                 .fetch_all_clipboards()
@@ -707,7 +699,9 @@ pub async fn delete_clipboards_db(
                     clippy.id,
                     command
                 );
-                provider.mark_for_deletion(&clippy).await;
+                if let Err(e) = provider.mark_for_deletion(&clippy).await {
+                    printlog!("(remote) failed to mark clipboard for deletion: {:?}", e);
+                }
             }
         });
     }
@@ -812,7 +806,9 @@ pub async fn clear_clipboards_db(r#type: Option<ClipboardType>) -> Result<(), Db
     // Handle remote deletion if sync is enabled
     if settings.sync && !remote_clipboards_to_delete.is_empty() {
         tauri::async_runtime::spawn(async move {
-            let provider = get_sync_provider().await;
+            let Ok(provider) = get_sync_provider().await else {
+                return;
+            };
             let manager = get_sync_manager();
 
             // Fetch all remote clipboards
@@ -833,7 +829,9 @@ pub async fn clear_clipboards_db(r#type: Option<ClipboardType>) -> Result<(), Db
 
             // Delete filtered clipboards using their provider IDs
             for clippy in remote_to_delete {
-                provider.mark_for_deletion(clippy).await;
+                if let Err(e) = provider.mark_for_deletion(clippy).await {
+                    printlog!("(remote) failed to mark clipboard for deletion: {:?}", e);
+                }
             }
 
             // Restart the sync manager

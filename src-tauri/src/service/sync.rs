@@ -62,17 +62,17 @@ pub async fn upsert_settings_sync(
             serde_json::from_value(serde_json::to_value(settings.clone())?)?;
         if block_main_thread {
             get_sync_provider()
-                .await
+                .await?
                 .upsert_settings(&settings_map)
-                .await
-                .expect("Failed to upsert settings");
+                .await?;
         } else {
             tauri::async_runtime::spawn(async move {
-                get_sync_provider()
-                    .await
-                    .upsert_settings(&settings_map)
-                    .await
-                    .expect("Failed to upsert settings");
+                let Ok(provider) = get_sync_provider().await else {
+                    return;
+                };
+                if let Err(e) = provider.upsert_settings(&settings_map).await {
+                    printlog!("(remote) failed to upload settings: {:?}", e);
+                }
             });
         }
     }
@@ -84,9 +84,9 @@ pub async fn current_sync_provider() -> Option<Arc<dyn SyncProvider>> {
     SYNC_PROVIDER.lock().await.clone()
 }
 
-pub async fn get_sync_provider() -> Arc<dyn SyncProvider> {
+pub async fn get_sync_provider() -> Result<Arc<dyn SyncProvider>, CommandError> {
     if let Some(provider) = SYNC_PROVIDER.lock().await.as_ref() {
-        return provider.clone();
+        return Ok(provider.clone());
     }
 
     let generation = SYNC_PROVIDER_GENERATION.load(Ordering::SeqCst);
@@ -99,22 +99,29 @@ pub async fn get_sync_provider() -> Arc<dyn SyncProvider> {
     // Built without holding the lock: the browser login can take minutes and a
     // disconnect must not wait on it.
     let provider: Arc<dyn SyncProvider> = match get_global_settings().sync_provider.as_str() {
-        s if s == SyncProviderType::GoogleDrive.to_string() => Arc::new(
-            GoogleDriveProviderImpl::new()
-                .await
-                .expect("Failed to create Google Drive provider"),
-        ),
-        _ => panic!("Provider type not implemented"),
+        s if s == SyncProviderType::GoogleDrive.to_string() => {
+            match GoogleDriveProviderImpl::new().await {
+                Ok(provider) => Arc::new(provider),
+                Err(CommandError::Error(e)) => {
+                    update_sync_status(|status| {
+                        status.state = SyncState::Error;
+                        status.error = Some(e.clone());
+                    });
+                    return Err(CommandError::Error(e));
+                }
+            }
+        }
+        other => return Err(CommandError::new(&format!("unknown sync provider {other}"))),
     };
 
     let mut slot = SYNC_PROVIDER.lock().await;
     if let Some(existing) = slot.as_ref() {
-        return existing.clone();
+        return Ok(existing.clone());
     }
     if SYNC_PROVIDER_GENERATION.load(Ordering::SeqCst) == generation {
         *slot = Some(provider.clone());
     }
-    provider
+    Ok(provider)
 }
 
 pub fn get_sync_manager() -> State<'static, Mutex<SyncManager>> {
@@ -131,7 +138,9 @@ pub fn get_sync_manager() -> State<'static, Mutex<SyncManager>> {
 pub fn setup_sync_interval() {
     tauri::async_runtime::spawn(async {
         // needs to be real db call because of setup race condition in `fn setup_settings()`
-        let settings = get_settings_db().await.expect("Failed to get settings");
+        let Ok(settings) = get_settings_db().await else {
+            return;
+        };
 
         if settings.sync {
             get_sync_manager().lock().await.start().await;
@@ -144,20 +153,15 @@ pub async fn sync_toggle() -> Result<bool, CommandError> {
 
     if new_sync_state {
         // Trying to enable sync
-        let provider = get_sync_provider().await;
+        let provider = get_sync_provider().await?;
         if !provider.is_authenticated().await {
             update_settings_synchronize_db(false).await?;
             update_sync_status(|status| *status = SyncStatus::default());
             return Err(CommandError::Error("Authentication failed".to_string()));
         }
 
-        let remote_settings = provider
-            .get_settings()
-            .await
-            .expect("Failed to get settings");
-        update_settings_from_sync(remote_settings)
-            .await
-            .expect("Failed to update settings");
+        let remote_settings = provider.get_settings().await?;
+        update_settings_from_sync(remote_settings).await?;
 
         let settings = update_settings_synchronize_db(true).await?;
 
