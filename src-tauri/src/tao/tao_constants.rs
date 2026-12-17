@@ -1,7 +1,4 @@
-use common::types::{
-    enums::WebWindow, hotkey::SafeHotKeyManager, orm_query::FullClipboardDto, types::Key,
-};
-use global_hotkey::GlobalHotKeyManager;
+use common::types::{enums::WebWindow, orm_query::FullClipboardDto, types::Key};
 use moka::sync::Cache;
 use sea_orm::Iden;
 use std::{
@@ -14,9 +11,6 @@ use tokio::sync::oneshot;
 pub static DB: OnceLock<sea_orm::DbConn> = OnceLock::new();
 pub static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 pub static MAIN_WINDOW: OnceLock<Arc<Mutex<WebviewWindow>>> = OnceLock::new();
-
-pub static GLOBAL_HOTKEY_MANAGER: OnceLock<Arc<Mutex<SafeHotKeyManager>>> = OnceLock::new();
-pub static WINDOW_HOTKEY_MANAGER: OnceLock<Mutex<Option<SafeHotKeyManager>>> = OnceLock::new();
 
 pub static HOTKEY_RUNNING: OnceLock<Arc<Mutex<bool>>> = OnceLock::new();
 pub static GLOBAL_HOTKEYS: OnceLock<Arc<Mutex<HashMap<u32, Key>>>> = OnceLock::new();
@@ -36,14 +30,6 @@ pub fn setup_globals(app: &mut tauri::App) {
 
     APP.set(app.handle().clone())
         .unwrap_or_else(|_| panic!("Failed to initialize APP"));
-    GLOBAL_HOTKEY_MANAGER
-        .set(Arc::new(Mutex::new(SafeHotKeyManager::new(
-            GlobalHotKeyManager::new().expect("Failed to initialize GlobalHotKeyManager"),
-        ))))
-        .unwrap_or_else(|_| panic!("Failed to initialize GLOBAL_HOTKEY_MANAGER"));
-    WINDOW_HOTKEY_MANAGER
-        .set(Mutex::new(None))
-        .unwrap_or_else(|_| panic!("Failed to initialize WINDOW_HOTKEY_MANAGER"));
     HOTKEY_RUNNING
         .set(Arc::new(Mutex::new(false)))
         .unwrap_or_else(|_| panic!("Failed to initialize HOTKEY_RUNNING"));

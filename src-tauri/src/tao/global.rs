@@ -1,9 +1,9 @@
 use super::tao_constants::{
-    APP, CLIPBOARD_CACHE, GLOBAL_HOTKEYS, GLOBAL_HOTKEY_MANAGER, HOTKEY_RUNNING, HOTKEY_STOP_TX,
-    MAIN_WINDOW, WINDOW_STOP_TX,
+    APP, CLIPBOARD_CACHE, GLOBAL_HOTKEYS, HOTKEY_RUNNING, HOTKEY_STOP_TX, MAIN_WINDOW,
+    WINDOW_STOP_TX,
 };
-use crate::tao::tao_constants::{WINDOW_HOTKEYS, WINDOW_HOTKEY_MANAGER};
-use common::types::{hotkey::SafeHotKeyManager, orm_query::FullClipboardDto, types::Key};
+use crate::tao::tao_constants::WINDOW_HOTKEYS;
+use common::types::{orm_query::FullClipboardDto, types::Key};
 use moka::sync::Cache;
 use std::{collections::HashMap, sync::MutexGuard, time::Duration};
 use tauri::{AppHandle, WebviewWindow};
@@ -19,22 +19,6 @@ pub fn get_main_window() -> WebviewWindow {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
-}
-
-pub fn get_global_hotkey_manager() -> MutexGuard<'static, SafeHotKeyManager> {
-    GLOBAL_HOTKEY_MANAGER
-        .get()
-        .expect("GLOBAL_HOTKEY_MANAGER not initialized")
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-}
-
-pub fn get_window_hotkey_manager() -> MutexGuard<'static, Option<SafeHotKeyManager>> {
-    WINDOW_HOTKEY_MANAGER
-        .get()
-        .expect("WINDOW_HOTKEY_MANAGER not initialized")
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
 }
 
 pub fn get_global_hotkey_store() -> MutexGuard<'static, HashMap<u32, Key>> {

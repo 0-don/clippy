@@ -1,49 +1,39 @@
 use crate::prelude::*;
 use crate::service::hotkey::get_all_hotkeys_db;
 use crate::service::settings::get_global_settings;
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-use crate::tao::global::get_app;
-use crate::tao::global::{
-    get_global_hotkey_manager, get_global_hotkey_store, get_window_hotkey_manager,
-    get_window_hotkey_store,
-};
+use crate::tao::global::{get_app, get_global_hotkey_store, get_window_hotkey_store};
 use common::{
     constants::GLOBAL_EVENTS,
-    types::{
-        hotkey::SafeHotKeyManager,
-        types::{CustomCommand, Key},
-    },
+    types::types::{CustomCommand, Key},
 };
 use global_hotkey::{hotkey::HotKey, GlobalHotKeyManager};
+use std::cell::RefCell;
 
-pub fn register_hotkeys(global_only: bool) {
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    {
-        get_app()
-            .run_on_main_thread(move || {
-                register_hotkeys_inner(global_only);
-            })
-            .expect("Failed to register hotkeys");
-    }
-    #[cfg(target_os = "linux")]
-    {
-        register_hotkeys_inner(global_only);
+// global-hotkey binds a manager to the thread that created it (a message window on
+// Windows, the main run loop on macOS), so the managers never leave the main thread.
+thread_local! {
+    static GLOBAL_MANAGER: RefCell<Option<GlobalHotKeyManager>> = const { RefCell::new(None) };
+    static WINDOW_MANAGER: RefCell<Option<GlobalHotKeyManager>> = const { RefCell::new(None) };
+}
+
+fn on_main_thread(task: impl FnOnce() + Send + 'static) {
+    if let Err(e) = get_app().run_on_main_thread(task) {
+        printlog!("hotkeys: main thread unavailable: {:?}", e);
     }
 }
 
+fn new_manager() -> Option<GlobalHotKeyManager> {
+    GlobalHotKeyManager::new()
+        .inspect_err(|e| printlog!("hotkeys: failed to create manager: {:?}", e))
+        .ok()
+}
+
+pub fn register_hotkeys(global_only: bool) {
+    on_main_thread(move || register_hotkeys_inner(global_only));
+}
+
 pub fn unregister_hotkeys(global_only: bool) {
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    {
-        get_app()
-            .run_on_main_thread(move || {
-                unregister_hotkeys_inner(global_only);
-            })
-            .expect("Failed to unregister hotkeys");
-    }
-    #[cfg(target_os = "linux")]
-    {
-        unregister_hotkeys_inner(global_only);
-    }
+    on_main_thread(move || unregister_hotkeys_inner(global_only));
 }
 
 fn register_hotkeys_inner(global_only: bool) {
@@ -58,9 +48,16 @@ fn register_hotkeys_inner(global_only: bool) {
         }
 
         if !global_hotkeys_to_register.is_empty() {
-            if let Err(e) = get_global_hotkey_manager().register_all(&global_hotkeys_to_register) {
-                printlog!("register_global_hotkeys error: {:?}", e);
-            }
+            GLOBAL_MANAGER.with_borrow_mut(|manager| {
+                if manager.is_none() {
+                    *manager = new_manager();
+                }
+                if let Some(manager) = manager {
+                    if let Err(e) = manager.register_all(&global_hotkeys_to_register) {
+                        printlog!("register_global_hotkeys error: {:?}", e);
+                    }
+                }
+            });
         }
     }
 
@@ -72,20 +69,14 @@ fn register_hotkeys_inner(global_only: bool) {
             .collect();
 
         if !window_hotkeys_to_register.is_empty() {
-            // Create new window manager instance
-            {
-                let mut manager = get_window_hotkey_manager();
-                *manager = Some(SafeHotKeyManager::new(
-                    GlobalHotKeyManager::new().expect("Failed to create window hotkey manager"),
-                ));
-            }
-
-            let manager = get_window_hotkey_manager();
-            if let Some(ref manager) = *manager {
-                if let Err(e) = manager.register_all(&window_hotkeys_to_register) {
-                    printlog!("register_window_hotkeys error: {:?}", e);
+            WINDOW_MANAGER.with_borrow_mut(|manager| {
+                *manager = new_manager();
+                if let Some(manager) = manager {
+                    if let Err(e) = manager.register_all(&window_hotkeys_to_register) {
+                        printlog!("register_window_hotkeys error: {:?}", e);
+                    }
                 }
-            }
+            });
         }
     }
 }
@@ -102,18 +93,18 @@ fn unregister_hotkeys_inner(global_only: bool) {
         }
 
         if !global_hotkeys_to_unregister.is_empty() {
-            if let Err(e) =
-                get_global_hotkey_manager().unregister_all(&global_hotkeys_to_unregister)
-            {
-                printlog!("unregister_global_hotkeys error: {:?}", e);
-            }
+            GLOBAL_MANAGER.with_borrow(|manager| {
+                if let Some(Err(e)) = manager
+                    .as_ref()
+                    .map(|manager| manager.unregister_all(&global_hotkeys_to_unregister))
+                {
+                    printlog!("unregister_global_hotkeys error: {:?}", e);
+                }
+            });
         }
     } else {
-        // For window hotkeys, just drop the manager to force cleanup
-        {
-            let mut manager = get_window_hotkey_manager();
-            *manager = None; // This will drop the manager and auto-unregister all its hotkeys
-        }
+        // Dropping the manager unregisters all of its hotkeys.
+        WINDOW_MANAGER.set(None);
     }
 }
 
