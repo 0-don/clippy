@@ -98,7 +98,11 @@ fn is_fullscreen_macos() -> bool {
         fn CFDictionaryGetValue(the_dict: CFTypeRef, key: CFTypeRef) -> CFTypeRef;
         fn CFNumberGetValue(number: CFTypeRef, the_type: isize, value_ptr: *mut c_void) -> u8;
         fn CFRelease(cf: CFTypeRef);
-        fn CFStringCreateWithCString(alloc: CFTypeRef, c_str: *const i8, encoding: u32) -> CFTypeRef;
+        fn CFStringCreateWithCString(
+            alloc: CFTypeRef,
+            c_str: *const i8,
+            encoding: u32,
+        ) -> CFTypeRef;
     }
 
     unsafe {
@@ -108,7 +112,11 @@ fn is_fullscreen_macos() -> bool {
         }
 
         let count = CFArrayGetCount(window_list);
-        let layer_key = CFStringCreateWithCString(null(), b"kCGWindowLayer\0".as_ptr() as *const i8, 0x08000100);
+        let layer_key = CFStringCreateWithCString(
+            null(),
+            b"kCGWindowLayer\0".as_ptr() as *const i8,
+            0x08000100,
+        );
 
         let mut result = false;
         for i in 0..count {
@@ -120,7 +128,10 @@ fn is_fullscreen_macos() -> bool {
             let layer_value = CFDictionaryGetValue(window_info, layer_key);
             if !layer_value.is_null() {
                 let mut layer: i32 = 0;
-                if CFNumberGetValue(layer_value, 9, &mut layer as *mut i32 as *mut c_void) != 0 && layer == 0 && i == 0 {
+                if CFNumberGetValue(layer_value, 9, &mut layer as *mut i32 as *mut c_void) != 0
+                    && layer == 0
+                    && i == 0
+                {
                     result = true;
                     break;
                 }
@@ -147,11 +158,24 @@ fn is_fullscreen_linux() -> bool {
         fn XOpenDisplay(display_name: *const c_char) -> *mut Display;
         fn XCloseDisplay(display: *mut Display) -> c_int;
         fn XDefaultRootWindow(display: *mut Display) -> Window;
-        fn XInternAtom(display: *mut Display, atom_name: *const c_char, only_if_exists: c_int) -> Atom;
+        fn XInternAtom(
+            display: *mut Display,
+            atom_name: *const c_char,
+            only_if_exists: c_int,
+        ) -> Atom;
         fn XGetWindowProperty(
-            display: *mut Display, w: Window, property: Atom, long_offset: c_long, long_length: c_long,
-            delete: c_int, req_type: Atom, actual_type_return: *mut Atom, actual_format_return: *mut c_int,
-            nitems_return: *mut c_ulong, bytes_after_return: *mut c_ulong, prop_return: *mut *mut c_uchar,
+            display: *mut Display,
+            w: Window,
+            property: Atom,
+            long_offset: c_long,
+            long_length: c_long,
+            delete: c_int,
+            req_type: Atom,
+            actual_type_return: *mut Atom,
+            actual_format_return: *mut c_int,
+            nitems_return: *mut c_ulong,
+            bytes_after_return: *mut c_ulong,
+            prop_return: *mut *mut c_uchar,
         ) -> c_int;
         fn XFree(data: *mut c_void) -> c_int;
     }
@@ -178,10 +202,25 @@ fn is_fullscreen_linux() -> bool {
         let mut bytes_after: c_ulong = 0;
         let mut prop: *mut c_uchar = null_mut();
 
-        let status = XGetWindowProperty(display, root, net_active_window, 0, 1, 0, 0, &mut actual_type, &mut actual_format, &mut nitems, &mut bytes_after, &mut prop);
+        let status = XGetWindowProperty(
+            display,
+            root,
+            net_active_window,
+            0,
+            1,
+            0,
+            0,
+            &mut actual_type,
+            &mut actual_format,
+            &mut nitems,
+            &mut bytes_after,
+            &mut prop,
+        );
 
         if status != 0 || nitems == 0 || prop.is_null() {
-            if !prop.is_null() { XFree(prop as *mut c_void); }
+            if !prop.is_null() {
+                XFree(prop as *mut c_void);
+            }
             XCloseDisplay(display);
             return false;
         }
@@ -194,7 +233,20 @@ fn is_fullscreen_linux() -> bool {
             return false;
         }
 
-        let status = XGetWindowProperty(display, active_window, net_wm_state, 0, 1024, 0, 0, &mut actual_type, &mut actual_format, &mut nitems, &mut bytes_after, &mut prop);
+        let status = XGetWindowProperty(
+            display,
+            active_window,
+            net_wm_state,
+            0,
+            1024,
+            0,
+            0,
+            &mut actual_type,
+            &mut actual_format,
+            &mut nitems,
+            &mut bytes_after,
+            &mut prop,
+        );
 
         let mut is_fullscreen = false;
         if status == 0 && nitems > 0 && !prop.is_null() {

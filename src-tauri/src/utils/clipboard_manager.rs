@@ -25,15 +25,12 @@ use std::io::Cursor;
 use std::path::Path;
 use std::sync::LazyLock;
 
-static RE_LINK: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(https?|ftp):\/\/[^\s/$.?#].[^\s]*$").unwrap()
-});
-static RE_HEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^#?(?:[0-9a-fA-F]{3}){1,2}(?:[0-9]{2})?$").unwrap()
-});
-static RE_RGB: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:rgb|rgba|hsl|hsla|hsv|hwb)\((.*)\)").unwrap()
-});
+static RE_LINK: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(https?|ftp):\/\/[^\s/$.?#].[^\s]*$").unwrap());
+static RE_HEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^#?(?:[0-9a-fA-F]{3}){1,2}(?:[0-9]{2})?$").unwrap());
+static RE_RGB: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:rgb|rgba|hsl|hsla|hsv|hwb)\((.*)\)").unwrap());
 
 /// Drives which icon and colour swatch the entry renders with, so it has to be
 /// recomputed whenever the text changes and not just on capture.
@@ -82,7 +79,9 @@ impl ClipboardManagerExt for FullClipboardDbo {
         let settings = get_global_settings();
 
         // If clipboards are encypted but not saved before unlocking, return
-        if settings.encryption && !settings.encryption_save_before_unlock && !is_encryption_key_set()
+        if settings.encryption
+            && !settings.encryption_save_before_unlock
+            && !is_encryption_key_set()
         {
             return;
         }

@@ -1,4 +1,5 @@
 use super::parse_clipboard_info;
+use crate::error::AppError;
 use crate::prelude::*;
 use crate::{
     service::settings::{get_global_settings, update_settings_synchronize_db},
@@ -16,7 +17,7 @@ use common::{
         enums::ListenEvent,
         orm_query::FullClipboardDto,
         sync::{Clippy, DeviceInfo, GoogleDriveProvider, SyncError, SyncProvider},
-        types::{CommandError, Progress},
+        types::Progress,
     },
 };
 use google_drive3::{
@@ -79,7 +80,7 @@ impl InstalledFlowDelegate for SilentFlowDelegate {
 impl GoogleDriveProviderImpl {
     async fn build(
         delegate: Box<dyn InstalledFlowDelegate + Send + Sync>,
-    ) -> Result<Self, CommandError> {
+    ) -> Result<Self, AppError> {
         let config = get_app().config();
         let (client_id, client_secret) = match (
             std::env::var("TAURI_GOOGLE_CLIENT_ID"),
@@ -92,17 +93,17 @@ impl GoogleDriveProviderImpl {
                     .0
                     .get("oauth")
                     .and_then(|o| o.get("google"))
-                    .ok_or_else(|| CommandError::new("Missing Google OAuth configuration"))?;
+                    .ok_or_else(|| AppError::new("Missing Google OAuth configuration"))?;
                 (
                     plugins
                         .get("clientId")
                         .and_then(|v| v.as_str())
-                        .ok_or_else(|| CommandError::new("Missing Google client ID"))?
+                        .ok_or_else(|| AppError::new("Missing Google client ID"))?
                         .to_string(),
                     plugins
                         .get("clientSecret")
                         .and_then(|v| v.as_str())
-                        .ok_or_else(|| CommandError::new("Missing Google client secret"))?
+                        .ok_or_else(|| AppError::new("Missing Google client secret"))?
                         .to_string(),
                 )
             }
@@ -158,7 +159,7 @@ impl GoogleDriveProviderImpl {
             .exists()
     }
 
-    pub async fn new() -> Result<Self, CommandError> {
+    pub async fn new() -> Result<Self, AppError> {
         // If token exists, retry silently before opening browser
         if Self::has_token() {
             for attempt in 1..=AUTH_MAX_RETRIES {

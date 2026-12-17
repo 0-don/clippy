@@ -1,14 +1,15 @@
+use crate::error::AppError;
 use crate::{
     service::settings::{
         autostart, get_settings_db, update_settings_db, update_settings_text_matchers,
     },
     tao::config::{change_clipboard_db_location_enable, reset_clipboard_db_location_disable},
 };
-use common::types::types::{CommandError, TextMatcher};
+use common::types::types::TextMatcher;
 use entity::settings::Model;
 
 #[tauri::command]
-pub async fn get_settings() -> Result<Model, CommandError> {
+pub async fn get_settings() -> Result<Model, AppError> {
     Ok(get_settings_db().await?)
 }
 

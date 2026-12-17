@@ -2,6 +2,7 @@ use super::settings::{
     get_global_settings, get_settings_db, init_settings_window, update_settings_from_sync,
     update_settings_synchronize_db,
 };
+use crate::error::AppError;
 use crate::{
     prelude::*,
     tao::{config::get_data_path, global::get_app},
@@ -13,7 +14,6 @@ use common::{
         enums::{ListenEvent, SyncProviderType},
         orm_query::FullClipboardDto,
         sync::{Clippy, SyncProvider, SyncState, SyncStatus},
-        types::CommandError,
     },
 };
 use entity::settings;
@@ -56,7 +56,7 @@ pub fn update_sync_status(update: impl FnOnce(&mut SyncStatus)) {
 pub async fn upsert_settings_sync(
     settings: &settings::Model,
     block_main_thread: bool,
-) -> Result<(), CommandError> {
+) -> Result<(), AppError> {
     if settings.sync {
         let settings_map: HashMap<String, serde_json::Value> =
             serde_json::from_value(serde_json::to_value(settings.clone())?)?;
@@ -84,7 +84,7 @@ pub async fn current_sync_provider() -> Option<Arc<dyn SyncProvider>> {
     SYNC_PROVIDER.lock().await.clone()
 }
 
-pub async fn get_sync_provider() -> Result<Arc<dyn SyncProvider>, CommandError> {
+pub async fn get_sync_provider() -> Result<Arc<dyn SyncProvider>, AppError> {
     if let Some(provider) = SYNC_PROVIDER.lock().await.as_ref() {
         return Ok(provider.clone());
     }
@@ -102,16 +102,16 @@ pub async fn get_sync_provider() -> Result<Arc<dyn SyncProvider>, CommandError> 
         s if s == SyncProviderType::GoogleDrive.to_string() => {
             match GoogleDriveProviderImpl::new().await {
                 Ok(provider) => Arc::new(provider),
-                Err(CommandError::Error(e)) => {
+                Err(e) => {
                     update_sync_status(|status| {
                         status.state = SyncState::Error;
-                        status.error = Some(e.clone());
+                        status.error = Some(e.to_string());
                     });
-                    return Err(CommandError::Error(e));
+                    return Err(e);
                 }
             }
         }
-        other => return Err(CommandError::new(&format!("unknown sync provider {other}"))),
+        other => return Err(AppError::new(format!("unknown sync provider {other}"))),
     };
 
     let mut slot = SYNC_PROVIDER.lock().await;
@@ -148,7 +148,7 @@ pub fn setup_sync_interval() {
     });
 }
 
-pub async fn sync_toggle() -> Result<bool, CommandError> {
+pub async fn sync_toggle() -> Result<bool, AppError> {
     let new_sync_state = !get_global_settings().sync;
 
     if new_sync_state {
@@ -157,7 +157,7 @@ pub async fn sync_toggle() -> Result<bool, CommandError> {
         if !provider.is_authenticated().await {
             update_settings_synchronize_db(false).await?;
             update_sync_status(|status| *status = SyncStatus::default());
-            return Err(CommandError::Error("Authentication failed".to_string()));
+            return Err(AppError::Message("Authentication failed".to_string()));
         }
 
         let remote_settings = provider.get_settings().await?;
@@ -180,7 +180,7 @@ pub async fn sync_toggle() -> Result<bool, CommandError> {
     Ok(new_sync_state)
 }
 
-pub async fn sync_disconnect() -> Result<(), CommandError> {
+pub async fn sync_disconnect() -> Result<(), AppError> {
     get_sync_manager().lock().await.stop().await;
     update_settings_synchronize_db(false).await?;
 
@@ -200,7 +200,7 @@ pub async fn sync_disconnect() -> Result<(), CommandError> {
     Ok(())
 }
 
-pub async fn sync_reconnect() -> Result<bool, CommandError> {
+pub async fn sync_reconnect() -> Result<bool, AppError> {
     sync_disconnect().await?;
     sync_toggle().await
 }

@@ -1402,6 +1402,7 @@ dependencies = [
  "tauri-plugin-positioner",
  "tauri-plugin-shell",
  "tauri-plugin-single-instance",
+ "thiserror 2.0.21",
  "tokio",
  "tray-icon 0.27.0",
  "tree_magic_mini",

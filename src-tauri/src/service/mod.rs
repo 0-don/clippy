@@ -1,3 +1,4 @@
+pub mod cipher;
 pub mod clipboard;
 pub mod custom_command;
 pub mod decrypt;
@@ -10,4 +11,3 @@ pub mod settings;
 pub mod sync;
 pub mod target_window;
 pub mod window;
-pub mod cipher;

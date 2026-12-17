@@ -2,10 +2,9 @@ import { AiFillUnlock } from "solid-icons/ai";
 import { ImSpinner } from "solid-icons/im";
 import { Component, createSignal } from "solid-js";
 import { DictionaryKey } from "../../lib/i18n";
-import { invokeCommand } from "../../lib/tauri";
+import { errorMessage, invokeCommand } from "../../lib/tauri";
 import { AppStore } from "../../store/app-store";
 import { ClipboardStore } from "../../store/clipboard-store";
-import { TauriError } from "../../types";
 import { InvokeCommand } from "../../types/tauri-invoke";
 import {
   MAX_PASSWORD_LENGTH,
@@ -34,8 +33,7 @@ export const PasswordLock: Component = () => {
       AppStore.setPasswordLock(undefined);
       await ClipboardStore.resetClipboards();
     } catch (error) {
-      const { Error } = error as TauriError;
-      setError(Error);
+      setError(errorMessage(error));
     } finally {
       setLoading(false);
     }

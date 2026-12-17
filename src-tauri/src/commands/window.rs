@@ -1,9 +1,11 @@
-use crate::{service::{
-    clipboard::count_clipboards_db, window::open_window,
-}, tao::config::get_data_path};
+use crate::error::AppError;
+use crate::{
+    service::{clipboard::count_clipboards_db, window::open_window},
+    tao::config::get_data_path,
+};
 use common::types::{
     enums::{FolderLocation, WebWindow},
-    types::{CommandError, Config, DatabaseInfo},
+    types::{Config, DatabaseInfo},
 };
 use std::{
     fs::{self, read_to_string},
@@ -16,10 +18,8 @@ use tauri_plugin_opener::OpenerExt;
 pub async fn open_new_window(
     window_name: WebWindow,
     title: Option<String>,
-) -> Result<(), CommandError> {
-    open_window(window_name, title)
-        .await
-        .map_err(|e| CommandError::new(&e.to_string()))
+) -> Result<(), AppError> {
+    Ok(open_window(window_name, title).await?)
 }
 
 #[tauri::command]
@@ -33,15 +33,14 @@ pub fn get_app_version(app: AppHandle) -> String {
 }
 
 #[tauri::command]
-pub fn open_browser_url(url: String, app: AppHandle) -> Result<(), CommandError> {
-    app
-        .opener()
+pub fn open_browser_url(url: String, app: AppHandle) -> Result<(), AppError> {
+    app.opener()
         .open_url(url, None::<String>)
-        .map_err(|e| CommandError::new(&e.to_string()))
+        .map_err(|e| AppError::new(e.to_string()))
 }
 
 #[tauri::command]
-pub async fn get_db_info() -> Result<DatabaseInfo, CommandError> {
+pub async fn get_db_info() -> Result<DatabaseInfo, AppError> {
     let data_path = get_data_path();
 
     let config: Config = serde_json::from_str(&read_to_string(&data_path.config_file_path)?)?;
@@ -53,20 +52,20 @@ pub async fn get_db_info() -> Result<DatabaseInfo, CommandError> {
 }
 
 #[tauri::command]
-pub async fn get_db_path() -> Result<String, CommandError> {
+pub async fn get_db_path() -> Result<String, AppError> {
     let data_path = get_data_path();
     let config: Config = serde_json::from_str(&read_to_string(&data_path.config_file_path)?)?;
     Ok(config.db)
 }
 
 #[tauri::command]
-pub async fn get_config_path() -> Result<String, CommandError> {
+pub async fn get_config_path() -> Result<String, AppError> {
     let data_path = get_data_path();
     Ok(data_path.config_file_path)
 }
 
 #[tauri::command]
-pub async fn open_folder(location: FolderLocation) -> Result<(), CommandError> {
+pub async fn open_folder(location: FolderLocation) -> Result<(), AppError> {
     let data_path = get_data_path();
 
     let path = match location {
@@ -77,19 +76,17 @@ pub async fn open_folder(location: FolderLocation) -> Result<(), CommandError> {
             PathBuf::from(&config.db)
                 .parent()
                 .map(|p| p.to_path_buf())
-                .ok_or_else(|| {
-                    CommandError::Error("Could not get database directory".to_string())
-                })?
+                .ok_or_else(|| AppError::Message("Could not get database directory".to_string()))?
         }
         FolderLocation::Config => PathBuf::from(&data_path.config_path),
     };
 
     if !path.exists() {
-        return Err(CommandError::Error("Path does not exist".to_string()));
+        return Err(AppError::Message("Path does not exist".to_string()));
     }
 
     if !path.is_dir() {
-        return Err(CommandError::Error("Path is not a directory".to_string()));
+        return Err(AppError::Message("Path is not a directory".to_string()));
     }
 
     #[cfg(target_os = "windows")]

@@ -1,18 +1,16 @@
+use crate::error::AppError;
+use crate::prelude::*;
 use crate::{
     service::hotkey::{get_all_hotkeys_db, init_hotkey_window, update_hotkey_db},
     service::keyboard_layout::get_keyboard_layout_map,
     utils::hotkey_manager::{reload_global_hotkeys, unregister_hotkeys},
 };
-use common::{
-    io::keyboard::default_hotkey,
-    types::{enums::HotkeyEvent, types::CommandError},
-};
+use common::{io::keyboard::default_hotkey, types::enums::HotkeyEvent};
 use entity::hotkey::Model;
-use crate::prelude::*;
 use std::collections::HashMap;
 
 #[tauri::command]
-pub async fn get_hotkeys() -> Result<Vec<Model>, CommandError> {
+pub async fn get_hotkeys() -> Result<Vec<Model>, AppError> {
     Ok(get_all_hotkeys_db().await?)
 }
 
@@ -28,11 +26,11 @@ pub async fn update_hotkey(hotkey: Model) {
 }
 
 #[tauri::command]
-pub async fn reset_hotkey(hotkey: Model) -> Result<Model, CommandError> {
+pub async fn reset_hotkey(hotkey: Model) -> Result<Model, AppError> {
     let (ctrl, key) = HotkeyEvent::iter()
         .find(|event| event.to_string() == hotkey.event)
         .and_then(|event| default_hotkey(&event))
-        .ok_or_else(|| CommandError::new("Hotkey has no default"))?;
+        .ok_or_else(|| AppError::new("Hotkey has no default"))?;
 
     let hotkey = Model {
         ctrl,

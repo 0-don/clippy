@@ -26,11 +26,7 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(ClipboardText::Table)
                     .if_not_exists()
-                    .col(
-                        uuid(ClipboardText::Id)
-                            .not_null()
-                            .primary_key()
-                    )
+                    .col(uuid(ClipboardText::Id).not_null().primary_key())
                     .col(uuid(ClipboardText::ClipboardId).unique_key())
                     .col(
                         string(ClipboardText::Type)

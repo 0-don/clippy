@@ -72,12 +72,8 @@ pub fn raise_target_window() {
             // data[0] = 2 marks the request as coming from a pager, which window
             // managers honour without the focus-stealing heuristics they apply
             // to ordinary applications.
-            let event = ClientMessageEvent::new(
-                32,
-                window,
-                atom.atom,
-                [2, x11rb::CURRENT_TIME, 0, 0, 0],
-            );
+            let event =
+                ClientMessageEvent::new(32, window, atom.atom, [2, x11rb::CURRENT_TIME, 0, 0, 0]);
 
             let _ = conn.send_event(
                 false,
@@ -124,10 +120,11 @@ pub fn raise_target_window() {
         }
 
         let this_thread = GetCurrentThreadId();
-        let foreground_thread = GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut());
+        let foreground_thread =
+            GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut());
 
-        let attached =
-            this_thread != foreground_thread && AttachThreadInput(this_thread, foreground_thread, 1) != 0;
+        let attached = this_thread != foreground_thread
+            && AttachThreadInput(this_thread, foreground_thread, 1) != 0;
 
         if SetForegroundWindow(window) == 0 {
             printlog!("target_window: SetForegroundWindow was refused");
@@ -162,7 +159,8 @@ pub fn raise_target_window() {
         return;
     };
 
-    let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid as i32) else {
+    let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid as i32)
+    else {
         printlog!("target_window: application {pid} is gone, not raising");
         return;
     };

@@ -30,4 +30,3 @@ pub struct ClipboardsResponse {
     pub total: u64,
     pub has_more: bool,
 }
-

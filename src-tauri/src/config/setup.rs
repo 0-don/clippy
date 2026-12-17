@@ -6,9 +6,11 @@ use crate::{
         window_events::setup_window_event_listener,
     },
     service::{
-        cipher::init_encryption_password_lock, p2p::setup_p2p,
+        cipher::init_encryption_password_lock,
+        p2p::setup_p2p,
         settings::{autostart, setup_settings},
-        sync::setup_sync_interval, window::setup_window,
+        sync::setup_sync_interval,
+        window::setup_window,
     },
     tao::{config::setup_config, connection::init_db, tao_constants::setup_globals},
 };

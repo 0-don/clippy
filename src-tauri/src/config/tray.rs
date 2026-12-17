@@ -37,12 +37,10 @@ pub fn setup_system_tray() -> Result<(), Box<dyn std::error::Error>> {
         .temp_dir_path(get_app().path().app_cache_dir().unwrap_or_default())
         .tooltip(format!("clippy {}", version))
         .menu(&menu)
-        .on_menu_event(|app, event| {
-            match event.id.0.as_str() {
-                "open" => toggle_main_window(),
-                "quit" => app.exit(0),
-                id => println!("Unhandled menu item: {:?}", id),
-            }
+        .on_menu_event(|app, event| match event.id.0.as_str() {
+            "open" => toggle_main_window(),
+            "quit" => app.exit(0),
+            id => println!("Unhandled menu item: {:?}", id),
         })
         .on_tray_icon_event(|_tray, event| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};

@@ -3,6 +3,7 @@ use super::decrypt::decrypt_clipboard;
 use super::encrypt::encrypt_data;
 use super::settings::get_global_settings;
 use super::sync::{get_sync_manager, get_sync_provider};
+use crate::error::AppError;
 use crate::prelude::*;
 use crate::tao::connection::db;
 use crate::tao::global::{get_app, get_cache, get_main_window};
@@ -16,7 +17,6 @@ use common::constants::CACHE_KEY;
 use common::io::clipboard::trim_clipboard_data;
 use common::types::enums::{ClipboardTextType, ClipboardType, Language, ListenEvent};
 use common::types::orm_query::{FullClipboardDbo, FullClipboardDto};
-use common::types::types::CommandError;
 use entity::clipboard::{self, Model};
 use entity::{
     clipboard_file, clipboard_html, clipboard_image, clipboard_rtf, clipboard_text, settings,
@@ -91,20 +91,24 @@ pub async fn load_clipboards_for_search(
         .filter(clipboard_image::Column::ClipboardId.is_in(ids.clone()))
         .select_only()
         .columns(
-            clipboard_image::Column::iter()
-                .filter(|c| !matches!(c, clipboard_image::Column::Data)),
+            clipboard_image::Column::iter().filter(|c| !matches!(c, clipboard_image::Column::Data)),
         )
-        .column_as(Expr::value(empty_blob.clone()), clipboard_image::Column::Data)
+        .column_as(
+            Expr::value(empty_blob.clone()),
+            clipboard_image::Column::Data,
+        )
         .into_model::<clipboard_image::Model>()
         .all(db);
     let files_fut = clipboard_file::Entity::find()
         .filter(clipboard_file::Column::ClipboardId.is_in(ids.clone()))
         .select_only()
         .columns(
-            clipboard_file::Column::iter()
-                .filter(|c| !matches!(c, clipboard_file::Column::Data)),
+            clipboard_file::Column::iter().filter(|c| !matches!(c, clipboard_file::Column::Data)),
         )
-        .column_as(Expr::value(empty_blob.clone()), clipboard_file::Column::Data)
+        .column_as(
+            Expr::value(empty_blob.clone()),
+            clipboard_file::Column::Data,
+        )
         .into_model::<clipboard_file::Model>()
         .all(db);
 
@@ -119,7 +123,10 @@ pub async fn load_clipboards_for_search(
     }
     let mut files_by_clip: HashMap<Uuid, Vec<clipboard_file::Model>> = HashMap::new();
     for file in files {
-        files_by_clip.entry(file.clipboard_id).or_default().push(file);
+        files_by_clip
+            .entry(file.clipboard_id)
+            .or_default()
+            .push(file);
     }
 
     clipboards
@@ -239,7 +246,6 @@ async fn upsert_clipboard_dto_in(
     txn: &sea_orm::DatabaseTransaction,
     model: FullClipboardDto,
 ) -> Result<(), DbErr> {
-
     // Delete existing clipboard and all related records through cascade
     entity::clipboard::Entity::delete_by_id(model.clipboard.id)
         .exec(txn)
@@ -486,7 +492,7 @@ pub async fn get_latest_syncable_cliboards_db() -> Result<Vec<FullClipboardDto>,
     Ok(load_clipboards_with_relations(clipboards).await)
 }
 
-pub async fn star_clipboard_db(id: Uuid, star: bool) -> Result<bool, CommandError> {
+pub async fn star_clipboard_db(id: Uuid, star: bool) -> Result<bool, AppError> {
     let db = db();
 
     let model = clipboard::ActiveModel {
@@ -526,16 +532,16 @@ pub async fn update_clipboard_content_db(
     id: Uuid,
     name: Option<String>,
     data: String,
-) -> Result<bool, CommandError> {
+) -> Result<bool, AppError> {
     let db = db();
     let settings = get_global_settings();
 
     if data.is_empty() {
-        return Err(CommandError::new("Clipboard content cannot be empty"));
+        return Err(AppError::new("Clipboard content cannot be empty"));
     }
 
     if data.len() > settings.max_text_size as usize {
-        return Err(CommandError::new(
+        return Err(AppError::new(
             "Clipboard content exceeds the configured maximum text size",
         ));
     }
@@ -543,20 +549,20 @@ pub async fn update_clipboard_content_db(
     let clipboard = clipboard::Entity::find_by_id(id)
         .one(db)
         .await?
-        .ok_or_else(|| CommandError::new("Clipboard not found"))?;
+        .ok_or_else(|| AppError::new("Clipboard not found"))?;
 
     // The caller edited plaintext. Storing it as-is in a row flagged encrypted
     // makes the next decrypt fail, and a failed decrypt deletes the row.
     let stored = if clipboard.encrypted {
         if !is_encryption_key_set() {
-            return Err(CommandError::new(
+            return Err(AppError::new(
                 "Cannot edit an encrypted clipboard while it is locked",
             ));
         }
 
         STANDARD.encode(
             encrypt_data(data.as_bytes())
-                .map_err(|e| CommandError::new(&format!("Failed to encrypt clipboard: {e}")))?,
+                .map_err(|e| AppError::new(format!("Failed to encrypt clipboard: {e}")))?,
         )
     } else {
         data.clone()
@@ -603,7 +609,9 @@ pub async fn update_clipboard_content_db(
 
     if settings.sync {
         // Loaded here rather than in the task: the loader's future is not Send.
-        let clipboard = load_clipboards_with_relations(vec![updated]).await.remove(0);
+        let clipboard = load_clipboards_with_relations(vec![updated])
+            .await
+            .remove(0);
 
         tauri::async_runtime::spawn(async move {
             let Ok(provider) = get_sync_provider().await else {
@@ -626,7 +634,7 @@ pub async fn update_clipboard_content_db(
     Ok(true)
 }
 
-pub async fn rename_clipboard_db(id: Uuid, name: Option<String>) -> Result<bool, CommandError> {
+pub async fn rename_clipboard_db(id: Uuid, name: Option<String>) -> Result<bool, AppError> {
     let db = db();
 
     let model = clipboard::ActiveModel {
@@ -640,10 +648,7 @@ pub async fn rename_clipboard_db(id: Uuid, name: Option<String>) -> Result<bool,
     Ok(true)
 }
 
-pub async fn delete_clipboards_db(
-    ids: Vec<Uuid>,
-    command: Option<bool>,
-) -> Result<(), CommandError> {
+pub async fn delete_clipboards_db(ids: Vec<Uuid>, command: Option<bool>) -> Result<(), AppError> {
     let settings = get_global_settings();
     let db = db();
 

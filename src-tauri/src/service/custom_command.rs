@@ -1,6 +1,5 @@
 use super::{
-    keyboard::paste_into_active_window, p2p::send_command_to_others,
-    settings::get_global_settings,
+    keyboard::paste_into_active_window, p2p::send_command_to_others, settings::get_global_settings,
 };
 use crate::{prelude::*, tao::global::get_app};
 use common::types::{

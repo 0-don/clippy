@@ -1,3 +1,4 @@
+use crate::error::AppError;
 use crate::service::{
     cipher::{
         handle_password_unlock, handle_password_unlock_streaming, is_encryption_key_set,
@@ -7,9 +8,7 @@ use crate::service::{
     encrypt::encrypt_all_clipboards,
     settings::{get_global_settings, update_settings_db},
 };
-use common::types::{
-    enums::PasswordAction, orm_query::FullClipboardDto, types::CommandError,
-};
+use common::types::{enums::PasswordAction, orm_query::FullClipboardDto};
 use serde::Serialize;
 use tauri::ipc::Channel;
 
@@ -27,7 +26,7 @@ pub enum DecryptEvent {
 }
 
 #[tauri::command]
-pub async fn password_unlock(password: String, action: PasswordAction) -> Result<(), CommandError> {
+pub async fn password_unlock(password: String, action: PasswordAction) -> Result<(), AppError> {
     handle_password_unlock(password, action).await
 }
 
@@ -37,7 +36,7 @@ pub async fn password_unlock(password: String, action: PasswordAction) -> Result
 pub async fn password_unlock_stream(
     password: String,
     on_chunk: Channel<DecryptEvent>,
-) -> Result<(), CommandError> {
+) -> Result<(), AppError> {
     let sink = on_chunk.clone();
     handle_password_unlock_streaming(password, move |clipboards, current, total| {
         sink.send(DecryptEvent::Batch {
@@ -49,23 +48,18 @@ pub async fn password_unlock_stream(
     })
     .await?;
 
-    on_chunk
-        .send(DecryptEvent::Done {})
-        .map_err(|e| CommandError::new(&e.to_string()))?;
+    on_chunk.send(DecryptEvent::Done {})?;
     Ok(())
 }
 
 #[tauri::command]
-pub async fn enable_encryption(
-    password: String,
-    confirm_password: String,
-) -> Result<(), CommandError> {
+pub async fn enable_encryption(password: String, confirm_password: String) -> Result<(), AppError> {
     if is_encryption_key_set() {
-        return Err(CommandError::new("MAIN.ERROR.ENCRYPTION_KEY_ALREADY_SET"));
+        return Err(AppError::new("MAIN.ERROR.ENCRYPTION_KEY_ALREADY_SET"));
     }
 
     if password != confirm_password {
-        return Err(CommandError::new("MAIN.ERROR.PASSWORD_NOT_MATCH"));
+        return Err(AppError::new("MAIN.ERROR.PASSWORD_NOT_MATCH"));
     }
 
     // Matches the key of clipboards that are already encrypted, so a half-encrypted
@@ -82,7 +76,7 @@ pub async fn enable_encryption(
 }
 
 #[tauri::command]
-pub async fn disable_encryption(password: String) -> Result<(), CommandError> {
+pub async fn disable_encryption(password: String) -> Result<(), AppError> {
     remove_encryption(password).await
 }
 
@@ -91,7 +85,7 @@ pub async fn disable_encryption(password: String) -> Result<(), CommandError> {
 pub async fn disable_encryption_stream(
     password: String,
     on_chunk: Channel<DecryptEvent>,
-) -> Result<(), CommandError> {
+) -> Result<(), AppError> {
     let sink = on_chunk.clone();
     remove_encryption_streaming(password, move |clipboards, current, total| {
         sink.send(DecryptEvent::Batch {
@@ -103,8 +97,6 @@ pub async fn disable_encryption_stream(
     })
     .await?;
 
-    on_chunk
-        .send(DecryptEvent::Done {})
-        .map_err(|e| CommandError::new(&e.to_string()))?;
+    on_chunk.send(DecryptEvent::Done {})?;
     Ok(())
 }

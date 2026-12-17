@@ -1,17 +1,17 @@
 use crate::prelude::*;
 use crate::service::clipboard::{delete_clipboards_db, new_clipboard_event};
+use crate::service::p2p;
 use crate::service::settings::update_settings_from_sync;
 use crate::service::{
     clipboard::{get_clipboard_uuids_db, get_latest_syncable_cliboards_db, upsert_clipboard_dto},
     sync::{get_sync_provider, get_sync_status, update_sync_status},
 };
-use crate::service::p2p;
 use common::types::sync::{SyncError, SyncProvider, SyncState};
+use sea_orm::prelude::Uuid;
 use std::sync::{
     atomic::{AtomicI64, Ordering},
     Mutex,
 };
-use sea_orm::prelude::Uuid;
 use std::time::Duration;
 use tokio::{task::JoinHandle, time};
 
@@ -24,7 +24,9 @@ async fn refresh_devices(provider: &dyn SyncProvider) {
     let device = p2p::this_device();
     let now = chrono::Utc::now().timestamp();
     let addr_changed = *LAST_PUBLISHED_ADDR.lock().expect("addr poisoned") != device.addr;
-    if addr_changed || now - LAST_DEVICE_PUBLISH.load(Ordering::Relaxed) >= DEVICE_PUBLISH_INTERVAL_SECS {
+    if addr_changed
+        || now - LAST_DEVICE_PUBLISH.load(Ordering::Relaxed) >= DEVICE_PUBLISH_INTERVAL_SECS
+    {
         match provider.upsert_device(&device).await {
             Ok(()) => {
                 LAST_DEVICE_PUBLISH.store(now, Ordering::Relaxed);

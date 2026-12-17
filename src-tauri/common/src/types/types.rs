@@ -49,50 +49,6 @@ pub enum KeyboardLayout {
     Qwertz,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub enum CommandError {
-    Error(String),
-}
-
-impl CommandError {
-    pub fn new(msg: &str) -> Self {
-        CommandError::Error(msg.to_string())
-    }
-}
-
-impl std::fmt::Display for CommandError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let CommandError::Error(msg) = self;
-        f.write_str(msg)
-    }
-}
-
-impl std::error::Error for CommandError {}
-
-impl From<sea_orm::DbErr> for CommandError {
-    fn from(err: sea_orm::DbErr) -> Self {
-        CommandError::Error(err.to_string())
-    }
-}
-
-impl From<serde_json::Error> for CommandError {
-    fn from(err: serde_json::Error) -> Self {
-        CommandError::Error(err.to_string())
-    }
-}
-
-impl From<std::io::Error> for CommandError {
-    fn from(err: std::io::Error) -> Self {
-        CommandError::Error(err.to_string())
-    }
-}
-
-impl From<Box<dyn std::error::Error + Send + Sync>> for CommandError {
-    fn from(err: Box<dyn std::error::Error + Send + Sync>) -> Self {
-        CommandError::Error(err.to_string())
-    }
-}
-
 #[derive(PartialEq, Eq, Hash, Serialize, Deserialize, Debug, Clone)]
 pub struct TextMatcher {
     match_expression: String, // or search_expression

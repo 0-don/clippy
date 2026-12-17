@@ -3,6 +3,7 @@ use super::clipboard::get_last_clipboard_db;
 use super::decrypt::decrypt_all_clipboards;
 use super::sync::upsert_settings_sync;
 use crate::config::tray::refresh_tray_menu;
+use crate::error::AppError;
 use crate::prelude::*;
 use crate::service::window::{get_monitor_scale_factor, refresh_window_titles};
 use crate::tao::connection::db;
@@ -10,7 +11,7 @@ use crate::tao::global::get_app;
 use crate::utils::hotkey_manager::reload_global_hotkeys;
 use common::io::language::get_system_language;
 use common::types::enums::{ListenEvent, PasswordAction};
-use common::types::types::{CommandError, CustomCommand, TextMatcher};
+use common::types::types::{CustomCommand, TextMatcher};
 use entity::settings;
 use sea_orm::{ActiveModelTrait, EntityTrait};
 use serde_json::json;
@@ -63,9 +64,7 @@ pub async fn get_settings_db() -> Result<settings::Model, DbErr> {
     Ok(settings)
 }
 
-pub async fn update_settings_db(
-    settings: settings::Model,
-) -> Result<settings::Model, CommandError> {
+pub async fn update_settings_db(settings: settings::Model) -> Result<settings::Model, AppError> {
     let db = db();
 
     // Re-apply the native window effect only on a glass toggle. The tint/opacity is
@@ -158,7 +157,7 @@ pub fn setup_settings() {
 
 pub async fn update_settings_text_matchers(
     text_matchers: Vec<TextMatcher>,
-) -> Result<Vec<TextMatcher>, CommandError> {
+) -> Result<Vec<TextMatcher>, AppError> {
     let mut settings = get_global_settings();
 
     settings.text_matchers = json!(text_matchers);
@@ -180,7 +179,7 @@ pub async fn update_settings_text_matchers(
 
 pub async fn update_settings_commands(
     commands: Vec<CustomCommand>,
-) -> Result<Vec<CustomCommand>, CommandError> {
+) -> Result<Vec<CustomCommand>, AppError> {
     let mut settings = get_global_settings();
 
     settings.commands = json!(commands);

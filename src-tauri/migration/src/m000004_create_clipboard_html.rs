@@ -1,5 +1,8 @@
 use crate::m000001_create_clipboard::Clipboard;
-use sea_orm_migration::{prelude::*, schema::{text, uuid}};
+use sea_orm_migration::{
+    prelude::*,
+    schema::{text, uuid},
+};
 
 #[derive(DeriveIden)]
 pub enum ClipboardHtml {

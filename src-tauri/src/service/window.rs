@@ -98,10 +98,7 @@ fn apply_windows_effect(window: &tauri::WebviewWindow, glass: bool) {
         clear_acrylic(window)
     };
     if let Err(e) = result {
-        log::warn!(
-            "acrylic {} : {e}",
-            if glass { "apply" } else { "clear" }
-        );
+        log::warn!("acrylic {} : {e}", if glass { "apply" } else { "clear" });
     }
 
     // Rounded corners are independent of the backdrop and supported on Win11.

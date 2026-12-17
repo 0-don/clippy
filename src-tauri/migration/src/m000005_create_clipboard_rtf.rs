@@ -1,5 +1,8 @@
 use crate::m000001_create_clipboard::Clipboard;
-use sea_orm_migration::{prelude::*, schema::{text, uuid}};
+use sea_orm_migration::{
+    prelude::*,
+    schema::{text, uuid},
+};
 
 #[derive(DeriveIden)]
 pub enum ClipboardRtf {
@@ -20,11 +23,7 @@ impl MigrationTrait for Migration {
                 Table::create()
                     .table(ClipboardRtf::Table)
                     .if_not_exists()
-                    .col(
-                        uuid(ClipboardRtf::Id)
-                            .not_null()
-                            .primary_key()
-                    )
+                    .col(uuid(ClipboardRtf::Id).not_null().primary_key())
                     .col(uuid(ClipboardRtf::ClipboardId).unique_key())
                     .col(text(ClipboardRtf::Data))
                     .foreign_key(

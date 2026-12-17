@@ -1,6 +1,7 @@
 pub mod cli;
 mod commands;
 mod config;
+pub mod error;
 mod events;
 mod prelude;
 mod service;

@@ -1,3 +1,4 @@
+use crate::error::AppError;
 use crate::service::cipher::is_encryption_key_set;
 use crate::service::clipboard::{
     filter_clipboards, get_all_clipboards_db, init_clipboards, load_clipboards_for_search,
@@ -21,7 +22,7 @@ use common::io::clipboard::trim_clipboard_data;
 use common::types::orm_query::FullClipboardDto;
 use common::{
     printlog,
-    types::{enums::ClipboardType, orm_query::ClipboardsResponse, types::CommandError},
+    types::{enums::ClipboardType, orm_query::ClipboardsResponse},
 };
 use entity::clipboard;
 use rayon::prelude::*;
@@ -39,7 +40,7 @@ pub async fn get_clipboards(
     search: Option<String>,
     star: Option<bool>,
     img: Option<bool>,
-) -> Result<ClipboardsResponse, CommandError> {
+) -> Result<ClipboardsResponse, AppError> {
     printlog!(
         "Getting clipboards with cursor: {:?}, search: {:?}, star: {:?}, img: {:?}",
         cursor,
@@ -56,8 +57,7 @@ pub async fn get_clipboards(
     let clipboards = if is_encrypted && search.is_some() && !search.as_ref().unwrap().is_empty() {
         // If cache is ready, use it for fast in-memory search
         if let Some(cached) = get_cache().get(CACHE_KEY) {
-            let filtered =
-                filter_clipboards(&cached, search.as_ref(), star, img, &settings);
+            let filtered = filter_clipboards(&cached, search.as_ref(), star, img, &settings);
             let start = cursor.unwrap_or(0) as usize;
             let end = (start + 25).min(filtered.len());
             if start < filtered.len() {
@@ -97,8 +97,7 @@ pub async fn get_clipboards(
                 decrypted_so_far += 1;
 
                 let single = vec![cb];
-                let matches =
-                    filter_clipboards(&single, search.as_ref(), star, img, &settings);
+                let matches = filter_clipboards(&single, search.as_ref(), star, img, &settings);
                 matched.extend(matches);
 
                 if matched.len() >= needed {
@@ -192,12 +191,8 @@ pub async fn get_clipboards(
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase", tag = "event", content = "data")]
 pub enum SearchEvent {
-    Batch {
-        clipboards: Vec<FullClipboardDto>,
-    },
-    Done {
-        total: u64,
-    },
+    Batch { clipboards: Vec<FullClipboardDto> },
+    Done { total: u64 },
 }
 
 /// Rows per page for the encrypted no-cache search path.
@@ -209,7 +204,7 @@ pub async fn search_clipboards(
     star: Option<bool>,
     img: Option<bool>,
     on_chunk: Channel<SearchEvent>,
-) -> Result<(), CommandError> {
+) -> Result<(), AppError> {
     // Bump the generation. Any in-flight search with an older generation will see this
     // and bail, so a newer keystroke supersedes (cancels) the previous search.
     let my_gen = SEARCH_GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
@@ -226,8 +221,8 @@ pub async fn search_clipboards(
         }
         on_chunk.send(SearchEvent::Batch {
             clipboards: trim_clipboard_data(clipboards),
-        }).map_err(|e| CommandError::new(&e.to_string()))?;
-        on_chunk.send(SearchEvent::Done { total }).map_err(|e| CommandError::new(&e.to_string()))?;
+        })?;
+        on_chunk.send(SearchEvent::Done { total })?;
         return Ok(());
     }
 
@@ -240,26 +235,22 @@ pub async fn search_clipboards(
             }
             on_chunk.send(SearchEvent::Batch {
                 clipboards: trim_clipboard_data(chunk.to_vec()),
-            }).map_err(|e| CommandError::new(&e.to_string()))?;
+            })?;
         }
-        on_chunk.send(SearchEvent::Done { total }).map_err(|e| CommandError::new(&e.to_string()))?;
+        on_chunk.send(SearchEvent::Done { total })?;
         return Ok(());
     }
 
     // Encrypted, no cache: paginate, decrypt small fields in parallel (never image/file
     // blobs), stream matches, build a blob-free cache. Cancel if superseded.
-    let key = read_encryption_key().map_err(|e| CommandError::new(&e.to_string()))?;
+    let key = read_encryption_key()?;
     let mut all_decrypted: Vec<FullClipboardDto> = Vec::new();
 
     let mut paginator = clipboard::Entity::find()
         .order_by_desc(clipboard::Column::Id)
         .paginate(db(), SEARCH_PAGE_SIZE);
 
-    while let Some(models) = paginator
-        .fetch_and_next()
-        .await
-        .map_err(|e| CommandError::new(&e.to_string()))?
-    {
+    while let Some(models) = paginator.fetch_and_next().await? {
         if superseded() {
             return Ok(());
         }
@@ -278,15 +269,13 @@ pub async fn search_clipboards(
                 .collect()
         })
         .await
-        .map_err(|e| CommandError::new(&e.to_string()))?;
+        .map_err(|e| AppError::new(e.to_string()))?;
 
         let matches = filter_clipboards(&decrypted_page, search.as_ref(), star, img, &settings);
         if !matches.is_empty() {
-            on_chunk
-                .send(SearchEvent::Batch {
-                    clipboards: trim_clipboard_data(matches),
-                })
-                .map_err(|e| CommandError::new(&e.to_string()))?;
+            on_chunk.send(SearchEvent::Batch {
+                clipboards: trim_clipboard_data(matches),
+            })?;
         }
 
         all_decrypted.extend(decrypted_page);
@@ -297,12 +286,12 @@ pub async fn search_clipboards(
     }
 
     get_cache().insert(CACHE_KEY.to_string(), all_decrypted);
-    on_chunk.send(SearchEvent::Done { total }).map_err(|e| CommandError::new(&e.to_string()))?;
+    on_chunk.send(SearchEvent::Done { total })?;
     Ok(())
 }
 
 #[tauri::command]
-pub async fn copy_clipboard(id: Uuid, r#type: ClipboardType) -> Result<bool, CommandError> {
+pub async fn copy_clipboard(id: Uuid, r#type: ClipboardType) -> Result<bool, AppError> {
     unregister_hotkeys(false);
     let success = copy_clipboard_from_id(id, r#type).await?;
 
@@ -314,12 +303,12 @@ pub async fn copy_clipboard(id: Uuid, r#type: ClipboardType) -> Result<bool, Com
 }
 
 #[tauri::command]
-pub async fn star_clipboard(id: Uuid, star: bool) -> Result<bool, CommandError> {
+pub async fn star_clipboard(id: Uuid, star: bool) -> Result<bool, AppError> {
     star_clipboard_db(id, star).await
 }
 
 #[tauri::command]
-pub async fn rename_clipboard(id: Uuid, name: Option<String>) -> Result<bool, CommandError> {
+pub async fn rename_clipboard(id: Uuid, name: Option<String>) -> Result<bool, AppError> {
     rename_clipboard_db(id, name).await
 }
 
@@ -328,12 +317,12 @@ pub async fn rename_clipboard(id: Uuid, name: Option<String>) -> Result<bool, Co
 /// The list commands truncate text to a preview length, so the editor has to
 /// come here for the real content.
 #[tauri::command]
-pub async fn get_clipboard(id: Uuid) -> Result<FullClipboardDto, CommandError> {
+pub async fn get_clipboard(id: Uuid) -> Result<FullClipboardDto, AppError> {
     let mut clipboard = get_clipboard_db(id).await?;
 
     if clipboard.clipboard.encrypted && is_encryption_key_set() {
         clipboard = decrypt_clipboard(clipboard)
-            .map_err(|e| CommandError::Error(format!("Failed to decrypt clipboard: {}", e)))?;
+            .map_err(|e| AppError::Message(format!("Failed to decrypt clipboard: {}", e)))?;
     }
 
     Ok(clipboard)
@@ -344,30 +333,30 @@ pub async fn update_clipboard_content(
     id: Uuid,
     name: Option<String>,
     data: String,
-) -> Result<bool, CommandError> {
+) -> Result<bool, AppError> {
     update_clipboard_content_db(id, name, data).await
 }
 
 #[tauri::command]
-pub async fn delete_clipboard(id: Uuid) -> Result<(), CommandError> {
+pub async fn delete_clipboard(id: Uuid) -> Result<(), AppError> {
     delete_clipboards_db(vec![id], Some(true)).await?;
     Ok(())
 }
 
 #[tauri::command]
-pub async fn clear_clipboards(r#type: Option<ClipboardType>) -> Result<(), CommandError> {
+pub async fn clear_clipboards(r#type: Option<ClipboardType>) -> Result<(), AppError> {
     clear_clipboards_db(r#type).await?;
     init_clipboards();
     Ok(())
 }
 
 #[tauri::command]
-pub async fn save_clipboard_image(id: Uuid) -> Result<(), CommandError> {
+pub async fn save_clipboard_image(id: Uuid) -> Result<(), AppError> {
     let mut clipboard = get_clipboard_db(id).await?;
 
     if clipboard.clipboard.encrypted && is_encryption_key_set() {
         clipboard = decrypt_clipboard(clipboard)
-            .map_err(|e| CommandError::Error(format!("Failed to decrypt clipboard: {}", e)))?;
+            .map_err(|e| AppError::Message(format!("Failed to decrypt clipboard: {}", e)))?;
     }
 
     let extension = clipboard
@@ -379,18 +368,17 @@ pub async fn save_clipboard_image(id: Uuid) -> Result<(), CommandError> {
     let image = image::load_from_memory(
         &clipboard
             .image
-            .ok_or(CommandError::Error(
+            .ok_or(AppError::Message(
                 "No image data found in clipboard".to_string(),
             ))?
             .data,
     )
-    .map_err(|e| CommandError::new(&e.to_string()))?;
+    .map_err(|e| AppError::new(e.to_string()))?;
 
     // Create a path for the new image file on the desktop
     let image_path = get_app()
         .path()
-        .desktop_dir()
-        .map_err(|e| CommandError::new(&e.to_string()))?
+        .desktop_dir()?
         .join(format!("clipboard-{}.{}", id, extension));
 
     // Convert extension to ImageFormat
@@ -407,6 +395,6 @@ pub async fn save_clipboard_image(id: Uuid) -> Result<(), CommandError> {
     let mut file = File::create(&image_path)?;
     image
         .write_to(&mut file, format)
-        .map_err(|e| CommandError::new(&e.to_string()))?;
+        .map_err(|e| AppError::new(e.to_string()))?;
     Ok(())
 }

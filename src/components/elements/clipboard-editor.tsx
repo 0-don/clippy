@@ -2,8 +2,8 @@ import { FiSave, FiX } from "solid-icons/fi";
 import { ImSpinner } from "solid-icons/im";
 import { Component, createSignal, onSettled, Show } from "solid-js";
 import { DictionaryKey } from "../../lib/i18n";
-import { invokeCommand } from "../../lib/tauri";
-import { ClipboardWithRelations, TauriError } from "../../types";
+import { errorMessage, invokeCommand } from "../../lib/tauri";
+import { ClipboardWithRelations } from "../../types";
 import { InvokeCommand } from "../../types/tauri-invoke";
 import { useLanguage } from "../provider/language-provider";
 import { Button } from "./button";
@@ -49,8 +49,7 @@ export const ClipboardEditor: Component<ClipboardEditorProps> = (props) => {
       props.onSaved(nextName, data());
       props.onClose();
     } catch (error) {
-      const { Error } = error as TauriError;
-      setError(Error);
+      setError(errorMessage(error));
     } finally {
       setSaving(false);
     }

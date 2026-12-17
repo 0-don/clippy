@@ -204,11 +204,7 @@ pub mod server {
         },
         tao::{connection::db, global::get_app},
     };
-    use common::types::{
-        enums::ClipboardType,
-        orm_query::FullClipboardDto,
-        types::{CommandError, CustomCommand},
-    };
+    use common::types::{enums::ClipboardType, orm_query::FullClipboardDto, types::CustomCommand};
     use entity::clipboard;
     use ring::rand::{SecureRandom, SystemRandom};
     use sea_orm::{prelude::Uuid, EntityTrait, QueryOrder, QuerySelect};
@@ -378,7 +374,7 @@ pub mod server {
                     .await
                 {
                     Ok(page) => page,
-                    Err(CommandError::Error(e)) => return fail(e),
+                    Err(e) => return fail(e.to_string()),
                 };
             let done = !page.has_more || page.clipboards.is_empty();
             clipboards.extend(page.clipboards);
@@ -487,7 +483,7 @@ pub mod server {
         };
         let clipboard = match get_clipboard(model.id).await {
             Ok(clipboard) => clipboard,
-            Err(CommandError::Error(e)) => return fail(e),
+            Err(e) => return fail(e.to_string()),
         };
         match full_text(&clipboard) {
             Some(text) => ok(text),
@@ -531,7 +527,7 @@ pub mod server {
                 init_clipboards();
                 ok("")
             }
-            Err(CommandError::Error(e)) => fail(e),
+            Err(e) => fail(e.to_string()),
         }
     }
 
@@ -547,7 +543,7 @@ pub mod server {
                 init_clipboards();
                 ok("")
             }
-            Err(CommandError::Error(e)) => fail(e),
+            Err(e) => fail(e.to_string()),
         }
     }
 
@@ -566,7 +562,7 @@ pub mod server {
                 init_clipboards();
                 ok("")
             }
-            Err(CommandError::Error(e)) => fail(e),
+            Err(e) => fail(e.to_string()),
         }
     }
 
@@ -580,7 +576,7 @@ pub mod server {
                 init_clipboards();
                 ok("")
             }
-            Err(CommandError::Error(e)) => fail(e),
+            Err(e) => fail(e.to_string()),
         }
     }
 

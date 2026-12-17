@@ -4,11 +4,11 @@ import { BsFileEarmarkLock2Fill } from "solid-icons/bs";
 import { ImSpinner } from "solid-icons/im";
 import { Component, createSignal, onSettled, Show } from "solid-js";
 import { DictionaryKey } from "../../../lib/i18n";
-import { invokeCommand, listenEvent } from "../../../lib/tauri";
+import { errorMessage, invokeCommand, listenEvent } from "../../../lib/tauri";
 import { cn } from "../../../lib/utils";
 import { ClipboardStore } from "../../../store/clipboard-store";
 import { SettingsStore } from "../../../store/settings-store";
-import { DecryptEvent, Progress, TauriError } from "../../../types";
+import { DecryptEvent, Progress } from "../../../types";
 import { InvokeCommand } from "../../../types/tauri-invoke";
 import { ListenEvent } from "../../../types/tauri-listen";
 import {
@@ -76,8 +76,7 @@ const Encrypt: Component = ({}) => {
       });
       await SettingsStore.init();
     } catch (error) {
-      const { Error } = error as TauriError;
-      setError(Error);
+      setError(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -170,8 +169,7 @@ const Decrypt: Component = ({}) => {
       });
       await SettingsStore.init();
     } catch (error) {
-      const { Error } = error as TauriError;
-      setError(Error);
+      setError(errorMessage(error));
     } finally {
       setLoading(false);
     }

@@ -4,18 +4,22 @@ use super::{
     settings::{get_global_settings, update_settings_db},
     sync::{get_sync_manager, get_sync_provider, update_remote_clipboards},
 };
+use crate::error::AppError;
 use crate::{
     prelude::*,
     tao::{connection::db, global::get_app},
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
-use common::{constants::ENCRYPTION_MAGIC_STRING, types::{
-    cipher::{EncryptionError, ENCRYPTION_KEY, ENCRYPTION_KEY_FALLBACK},
-    enums::ListenEvent,
-    orm_query::FullClipboardDto,
-    sync::Clippy,
-    types::{CommandError, Progress},
-}};
+use common::{
+    constants::ENCRYPTION_MAGIC_STRING,
+    types::{
+        cipher::{EncryptionError, ENCRYPTION_KEY, ENCRYPTION_KEY_FALLBACK},
+        enums::ListenEvent,
+        orm_query::FullClipboardDto,
+        sync::Clippy,
+        types::Progress,
+    },
+};
 use entity::clipboard;
 use rayon::prelude::*;
 use ring::aead;
@@ -32,7 +36,7 @@ const DECRYPT_PAGE_SIZE: u64 = 256;
 /// decrypted in parallel across cores. `on_batch(batch, current, total)` is called
 /// once per page with the trimmed, decrypted clipboards (heavy blobs stripped) so the
 /// caller can stream them to the UI or drive a progress bar.
-pub async fn decrypt_all_clipboards_streaming<F>(mut on_batch: F) -> Result<(), CommandError>
+pub async fn decrypt_all_clipboards_streaming<F>(mut on_batch: F) -> Result<(), AppError>
 where
     F: FnMut(Vec<FullClipboardDto>, usize, usize),
 {
@@ -40,28 +44,24 @@ where
     let db = db();
 
     // Read the key once: workers reuse this copy, no per-field mutex contention.
-    let key = read_encryption_key().map_err(|e| CommandError::new(&e.to_string()))?;
+    let key = read_encryption_key()?;
 
     // Pull remote encrypted rows into the local DB first so pagination sees everything.
     let (provider, remote_clipboards) = if settings.sync {
         let provider = get_sync_provider().await?;
-        let remote_clipboards = provider
-            .fetch_all_clipboards()
-            .await?;
+        let remote_clipboards = provider.fetch_all_clipboards().await?;
 
         let download_total = remote_clipboards.len();
         for (index, remote) in remote_clipboards.iter().enumerate() {
-            get_app()
-                .emit_to(
-                    EventTarget::any(),
-                    ListenEvent::Progress.to_string().as_str(),
-                    Progress {
-                        label: "SETTINGS.ENCRYPT.DOWNLOADING_REMOTE_CLIPBOARDS".to_string(),
-                        total: download_total,
-                        current: index + 1,
-                    },
-                )
-                .map_err(|e| CommandError::new(&e.to_string()))?;
+            get_app().emit_to(
+                EventTarget::any(),
+                ListenEvent::Progress.to_string().as_str(),
+                Progress {
+                    label: "SETTINGS.ENCRYPT.DOWNLOADING_REMOTE_CLIPBOARDS".to_string(),
+                    total: download_total,
+                    current: index + 1,
+                },
+            )?;
 
             if !remote.encrypted || remote.deleted_at.is_some() {
                 continue;
@@ -125,7 +125,7 @@ where
                     .collect()
             })
             .await
-            .map_err(|e| CommandError::new(&e.to_string()))?;
+            .map_err(|e| AppError::new(e.to_string()))?;
 
         let mut batch: Vec<FullClipboardDto> = Vec::with_capacity(decrypted.len());
         for result in decrypted {
@@ -135,7 +135,11 @@ where
                 // Left encrypted on both sides: a wrong key (e.g. one from before a
                 // password change) is recoverable, a deletion is not.
                 Err((id, e)) => {
-                    printlog!("Failed to decrypt clipboard {}, keeping it encrypted: {:?}", id, e);
+                    printlog!(
+                        "Failed to decrypt clipboard {}, keeping it encrypted: {:?}",
+                        id,
+                        e
+                    );
                 }
             }
         }
@@ -154,7 +158,11 @@ where
             update_remote_clipboards(provider.clone(), remote_updates).await;
         }
 
-        on_batch(common::io::clipboard::trim_clipboard_data(batch), processed, total);
+        on_batch(
+            common::io::clipboard::trim_clipboard_data(batch),
+            processed,
+            total,
+        );
     }
 
     Ok(())
@@ -162,8 +170,8 @@ where
 
 /// Non-streaming wrapper for callers (remove-encryption, sync) that only need the
 /// existing Progress event. Drives the same paginated parallel core.
-pub async fn decrypt_all_clipboards() -> Result<(), CommandError> {
-    let mut emit_err: Option<CommandError> = None;
+pub async fn decrypt_all_clipboards() -> Result<(), AppError> {
+    let mut emit_err: Option<AppError> = None;
 
     decrypt_all_clipboards_streaming(|_batch, current, total| {
         if emit_err.is_some() {
@@ -178,7 +186,7 @@ pub async fn decrypt_all_clipboards() -> Result<(), CommandError> {
                 current,
             },
         ) {
-            emit_err = Some(CommandError::new(&e.to_string()));
+            emit_err = Some(AppError::new(e.to_string()));
         }
     })
     .await?;
@@ -245,9 +253,7 @@ fn decrypt_binary_field(
 }
 
 /// Reads the global encryption key once and delegates to the key-parametrized decrypt.
-pub fn decrypt_clipboard(
-    clipboard: FullClipboardDto,
-) -> Result<FullClipboardDto, EncryptionError> {
+pub fn decrypt_clipboard(clipboard: FullClipboardDto) -> Result<FullClipboardDto, EncryptionError> {
     let key = read_encryption_key()?;
     decrypt_clipboard_with_key(clipboard, &key)
 }
@@ -306,12 +312,20 @@ pub fn decrypt_clipboard_with_key(
         file.data = decrypt_binary_field(&file.data, id, &format!("file[{}].data", i), key)?;
 
         if let Some(ext) = &file.extension {
-            file.extension =
-                Some(decrypt_string_field(ext, id, &format!("file[{}].ext", i), key)?);
+            file.extension = Some(decrypt_string_field(
+                ext,
+                id,
+                &format!("file[{}].ext", i),
+                key,
+            )?);
         }
         if let Some(mime) = &file.mime_type {
-            file.mime_type =
-                Some(decrypt_string_field(mime, id, &format!("file[{}].mime", i), key)?);
+            file.mime_type = Some(decrypt_string_field(
+                mime,
+                id,
+                &format!("file[{}].mime", i),
+                key,
+            )?);
         }
     }
 
@@ -375,12 +389,20 @@ pub fn decrypt_clipboard_search(
         file.name = decrypt_string_field(&file.name, id, &format!("file[{}].name", i), key)?;
 
         if let Some(ext) = &file.extension {
-            file.extension =
-                Some(decrypt_string_field(ext, id, &format!("file[{}].ext", i), key)?);
+            file.extension = Some(decrypt_string_field(
+                ext,
+                id,
+                &format!("file[{}].ext", i),
+                key,
+            )?);
         }
         if let Some(mime) = &file.mime_type {
-            file.mime_type =
-                Some(decrypt_string_field(mime, id, &format!("file[{}].mime", i), key)?);
+            file.mime_type = Some(decrypt_string_field(
+                mime,
+                id,
+                &format!("file[{}].mime", i),
+                key,
+            )?);
         }
     }
 
@@ -470,7 +492,7 @@ fn decrypt_data_with_key_only(
         .map_err(|_| EncryptionError::InvalidKey)
 }
 
-pub async fn remove_encryption(password: String) -> Result<(), CommandError> {
+pub async fn remove_encryption(password: String) -> Result<(), AppError> {
     remove_encryption_streaming(password, |_batch, current, total| {
         get_app()
             .emit_to(
@@ -489,22 +511,18 @@ pub async fn remove_encryption(password: String) -> Result<(), CommandError> {
 
 /// Permanently removes encryption, streaming each decrypted page to `on_batch` so the
 /// settings screen can show live progress and fill the list as data decrypts.
-pub async fn remove_encryption_streaming<F>(
-    password: String,
-    on_batch: F,
-) -> Result<(), CommandError>
+pub async fn remove_encryption_streaming<F>(password: String, on_batch: F) -> Result<(), AppError>
 where
     F: FnMut(Vec<FullClipboardDto>, usize, usize),
 {
     if !is_encryption_key_set() {
-        return Err(CommandError::new("MAIN.ERROR.NO_ENCRYPTION_KEY_SET"));
+        return Err(AppError::new("MAIN.ERROR.NO_ENCRYPTION_KEY_SET"));
     }
 
-    let is_password_valid =
-        verify_encryption_password(password).map_err(|e| CommandError::new(&e.to_string()))?;
+    let is_password_valid = verify_encryption_password(password)?;
 
     if !is_password_valid {
-        return Err(CommandError::new("MAIN.ERROR.INCORRECT_PASSWORD"));
+        return Err(AppError::new("MAIN.ERROR.INCORRECT_PASSWORD"));
     }
 
     let was_syncing = get_global_settings().sync;

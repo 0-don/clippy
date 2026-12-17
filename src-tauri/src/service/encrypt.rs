@@ -1,5 +1,6 @@
 use super::clipboard::{init_clipboards, load_clipboards_with_relations};
 use super::sync::{get_sync_manager, get_sync_provider, update_remote_clipboards};
+use crate::error::AppError;
 use crate::prelude::*;
 use crate::service::clipboard::upsert_clipboard_dtos;
 use crate::service::settings::get_global_settings;
@@ -11,7 +12,7 @@ use common::types::cipher::{EncryptionError, ENCRYPTION_KEY};
 use common::types::enums::ListenEvent;
 use common::types::orm_query::FullClipboardDto;
 use common::types::sync::Clippy;
-use common::types::types::{CommandError, Progress};
+use common::types::types::Progress;
 use entity::clipboard;
 use ring::rand::SecureRandom;
 use ring::{aead, rand};
@@ -20,7 +21,7 @@ use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use std::collections::HashMap;
 use tauri::{Emitter, EventTarget};
 
-pub async fn encrypt_all_clipboards(full: bool) -> Result<(), CommandError> {
+pub async fn encrypt_all_clipboards(full: bool) -> Result<(), AppError> {
     if full {
         encrypt_all_clipboards_internal().await
     } else {
@@ -35,7 +36,7 @@ pub async fn encrypt_all_clipboards(full: bool) -> Result<(), CommandError> {
     }
 }
 
-async fn encrypt_all_clipboards_internal() -> Result<(), CommandError> {
+async fn encrypt_all_clipboards_internal() -> Result<(), AppError> {
     let settings = get_global_settings();
     let db = db();
 
@@ -74,17 +75,15 @@ async fn encrypt_all_clipboards_internal() -> Result<(), CommandError> {
             if let Ok(clipboard) = provider.download_by_id(&remote.provider_id).await {
                 clipboards.push(clipboard);
 
-                get_app()
-                    .emit_to(
-                        EventTarget::any(),
-                        ListenEvent::Progress.to_string().as_str(),
-                        Progress {
-                            label: "SETTINGS.ENCRYPT.DOWNLOADING_REMOTE_CLIPBOARDS".to_string(),
-                            total: download_total,
-                            current: index + 1,
-                        },
-                    )
-                    .map_err(|e| CommandError::new(&e.to_string()))?;
+                get_app().emit_to(
+                    EventTarget::any(),
+                    ListenEvent::Progress.to_string().as_str(),
+                    Progress {
+                        label: "SETTINGS.ENCRYPT.DOWNLOADING_REMOTE_CLIPBOARDS".to_string(),
+                        total: download_total,
+                        current: index + 1,
+                    },
+                )?;
             }
         }
         (Some(provider), remote_clipboards)
@@ -121,17 +120,15 @@ async fn encrypt_all_clipboards_internal() -> Result<(), CommandError> {
             update_remote_clipboards(provider.clone(), remote_updates).await;
         }
 
-        get_app()
-            .emit_to(
-                EventTarget::any(),
-                ListenEvent::Progress.to_string().as_str(),
-                Progress {
-                    label: "SETTINGS.ENCRYPT.ENCRYPTION_PROGRESS_LOCAL".to_string(),
-                    total,
-                    current: done,
-                },
-            )
-            .map_err(|e| CommandError::new(&e.to_string()))?;
+        get_app().emit_to(
+            EventTarget::any(),
+            ListenEvent::Progress.to_string().as_str(),
+            Progress {
+                label: "SETTINGS.ENCRYPT.ENCRYPTION_PROGRESS_LOCAL".to_string(),
+                total,
+                current: done,
+            },
+        )?;
     }
 
     // Restart sync manager (was stopped at the beginning if sync was enabled)

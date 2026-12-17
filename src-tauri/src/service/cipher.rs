@@ -5,13 +5,13 @@ use super::{
     hotkey::init_hotkey_event,
     settings::get_global_settings,
 };
+use crate::error::AppError;
 use crate::tao::{connection::db, global::get_app};
 use crate::{prelude::*, service::settings::update_settings_db};
 use common::types::{
     cipher::{EncryptionError, EncryptionKeyData, ENCRYPTION_KEY, ENCRYPTION_KEY_FALLBACK},
     enums::{ListenEvent, PasswordAction},
     orm_query::FullClipboardDto,
-    types::CommandError,
 };
 use entity::clipboard;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
@@ -25,7 +25,7 @@ const PBKDF2_ITERATIONS: u32 = 600_000;
 /// stored clipboard, falling back to the legacy SHA-256 key for migration. Returns
 /// `Ok(true)` if any encrypted clipboard exists (so a decrypt/encrypt pass is needed),
 /// `Ok(false)` if there is nothing encrypted to act on.
-pub async fn set_key_and_verify_password(password: &str) -> Result<bool, CommandError> {
+pub async fn set_key_and_verify_password(password: &str) -> Result<bool, AppError> {
     let (pbkdf2, legacy) = (pbkdf2_key(password), legacy_sha256_key(password));
 
     let db = db();
@@ -36,7 +36,7 @@ pub async fn set_key_and_verify_password(password: &str) -> Result<bool, Command
         .await?;
 
     let Some(clipboard) = encrypted_clipboard else {
-        store_keys(pbkdf2, legacy).map_err(|e| CommandError::new(&e.to_string()))?;
+        store_keys(pbkdf2, legacy)?;
         return Ok(false);
     };
 
@@ -46,21 +46,21 @@ pub async fn set_key_and_verify_password(password: &str) -> Result<bool, Command
     // Each candidate is tested alone: with the fallback loaded the first test always
     // passes, and new data would be encrypted with a key the old data does not use.
     for (primary, fallback) in [(pbkdf2, legacy), (legacy, pbkdf2)] {
-        store_primary_only(primary).map_err(|e| CommandError::new(&e.to_string()))?;
+        store_primary_only(primary)?;
         if decrypt_clipboard(test_clipboard.clone()).is_ok() {
-            store_keys(primary, fallback).map_err(|e| CommandError::new(&e.to_string()))?;
+            store_keys(primary, fallback)?;
             return Ok(true);
         }
     }
 
     clear_encryption_key();
-    Err(CommandError::new("MAIN.ERROR.INCORRECT_PASSWORD"))
+    Err(AppError::new("MAIN.ERROR.INCORRECT_PASSWORD"))
 }
 
 pub async fn handle_password_unlock(
     password: String,
     action: PasswordAction,
-) -> Result<(), CommandError> {
+) -> Result<(), AppError> {
     printlog!("action: {:?}", action);
 
     match action {
@@ -97,7 +97,7 @@ pub async fn handle_password_unlock(
 pub async fn handle_password_unlock_streaming<F>(
     password: String,
     on_batch: F,
-) -> Result<(), CommandError>
+) -> Result<(), AppError>
 where
     F: FnMut(Vec<FullClipboardDto>, usize, usize),
 {
@@ -114,14 +114,8 @@ where
 }
 
 pub fn clear_encryption_key() {
-    *ENCRYPTION_KEY
-        .lock()
-        .map_err(|e| CommandError::new(&e.to_string()))
-        .unwrap() = None;
-    *ENCRYPTION_KEY_FALLBACK
-        .lock()
-        .map_err(|e| CommandError::new(&e.to_string()))
-        .unwrap() = None;
+    *ENCRYPTION_KEY.lock().unwrap() = None;
+    *ENCRYPTION_KEY_FALLBACK.lock().unwrap() = None;
 }
 
 /// Checks if encryption key is set

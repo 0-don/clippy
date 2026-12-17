@@ -1,3 +1,4 @@
+use crate::error::AppError;
 use crate::{
     prelude::*,
     service::{
@@ -10,16 +11,13 @@ use crate::{
     },
     tao::connection::db,
 };
-use common::types::{
-    sync::{DeviceInfo, SyncStatus},
-    types::CommandError,
-};
+use common::types::sync::{DeviceInfo, SyncStatus};
 use entity::settings::{self, ActiveModel};
 use sea_orm::{ActiveModelTrait, EntityTrait};
 use std::collections::HashMap;
 
 #[tauri::command]
-pub async fn sync_authenticate_toggle() -> Result<bool, CommandError> {
+pub async fn sync_authenticate_toggle() -> Result<bool, AppError> {
     sync_toggle().await
 }
 
@@ -47,17 +45,17 @@ pub fn sync_status() -> SyncStatus {
 }
 
 #[tauri::command]
-pub async fn sync_disconnect() -> Result<(), CommandError> {
+pub async fn sync_disconnect() -> Result<(), AppError> {
     disconnect().await
 }
 
 #[tauri::command]
-pub async fn sync_reconnect() -> Result<bool, CommandError> {
+pub async fn sync_reconnect() -> Result<bool, AppError> {
     reconnect().await
 }
 
 #[tauri::command]
-pub async fn sync_limit_change(sync_limit: i32) -> Result<settings::Model, CommandError> {
+pub async fn sync_limit_change(sync_limit: i32) -> Result<settings::Model, AppError> {
     let db = db();
     let mut settings = get_global_settings();
 

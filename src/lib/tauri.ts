@@ -12,6 +12,19 @@ export function listenEvent<EventName extends keyof TauriListenEvents>(
   });
 }
 
+// Commands reject with the backend's AppError: { kind, message }, message usually an i18n key.
+export function errorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+  return String(error);
+}
+
 export function invokeCommand<Command extends keyof TauriInvokeCommands>(
   command: Command,
   ...args: TauriInvokeCommands[Command]["args"] extends undefined

@@ -21,6 +21,7 @@ members = [".", "migration", "entity", "common"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+thiserror = "2"
 entity = { path = "entity" }
 migration = { path = "migration" }
 common = { path = "common" }

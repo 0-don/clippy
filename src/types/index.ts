@@ -25,10 +25,6 @@ export interface Progress {
   current: number;
 }
 
-export interface TauriError {
-  Error: DictionaryKey;
-}
-
 export type Tabs = {
   name: TabName;
   Icon: IconTypes;
@@ -205,11 +201,7 @@ export type TextMatcher = {
 };
 
 export type SyncState =
-  | "disabled"
-  | "connecting"
-  | "synced"
-  | "auth_error"
-  | "error";
+  "disabled" | "connecting" | "synced" | "auth_error" | "error";
 
 export type SyncStatus = {
   state: SyncState;

@@ -60,11 +60,7 @@ fn init_models() -> Option<OcrModels> {
     };
 
     let models: Vec<(&str, &str, &str)> = vec![
-        (
-            "default",
-            "PP-OCRv5_mobile_rec.mnn",
-            "ppocr_keys_v5.txt",
-        ),
+        ("default", "PP-OCRv5_mobile_rec.mnn", "ppocr_keys_v5.txt"),
         (
             "english",
             "en_PP-OCRv5_mobile_rec_infer.mnn",
@@ -199,7 +195,11 @@ pub fn extract_text_from_image(img_bytes: &[u8]) -> Option<String> {
     if best_text.is_empty() {
         None
     } else {
-        printlog!("OCR: {} chars, {:.0}% confidence", best_text.len(), best_confidence * 100.0);
+        printlog!(
+            "OCR: {} chars, {:.0}% confidence",
+            best_text.len(),
+            best_confidence * 100.0
+        );
         Some(best_text)
     }
 }
