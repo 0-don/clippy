@@ -102,6 +102,8 @@ x11rb = "0"
 # Not used directly: enables the StatusNotifierItem backend on the tray-icon
 # that tauri pulls in, so the tray reports left clicks.
 tray-icon = { version = "0", default-features = false, features = ["ksni"] }
+# malloc_trim, so memory the OCR models free goes back to the system.
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 # Attach to the parent terminal's console (if any) so the GUI release build

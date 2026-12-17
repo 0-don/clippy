@@ -1,15 +1,45 @@
 use crate::prelude::*;
 use crate::tao::global::get_app;
-use ocr_rs::OcrEngine;
+use ocr_rs::{DetOnlyEngine, OcrEngine, RecOnlyEngine};
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
 use tauri::Manager;
 
-struct OcrModel {
-    engine: OcrEngine,
+// The models hold hundreds of MB of inference buffers, so they are only kept
+// while images keep arriving. Reloading them takes well under a second.
+const IDLE_RELEASE: Duration = Duration::from_secs(60);
+
+// Same cut as OcrEngine::recognize applies to every line.
+const MIN_LINE_CONFIDENCE: f32 = 0.5;
+
+// One detector shared by all scripts: MNN keeps a detector's buffers sized for the
+// largest image it saw, so a detector per script held gigabytes.
+struct OcrModels {
+    det: DetOnlyEngine,
+    recs: Vec<RecOnlyEngine>,
 }
 
-static OCR_ENGINES: OnceLock<Vec<OcrModel>> = OnceLock::new();
+static OCR_MODELS: Mutex<Option<OcrModels>> = Mutex::new(None);
+static OCR_RUNS: AtomicU64 = AtomicU64::new(0);
+
+fn release_when_idle() {
+    let run = OCR_RUNS.fetch_add(1, Ordering::SeqCst) + 1;
+    std::thread::spawn(move || {
+        std::thread::sleep(IDLE_RELEASE);
+        if OCR_RUNS.load(Ordering::SeqCst) == run {
+            if let Ok(mut models) = OCR_MODELS.lock() {
+                *models = None;
+            }
+            // glibc keeps freed memory in per-thread arenas instead of returning it.
+            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            unsafe {
+                libc::malloc_trim(0);
+            }
+        }
+    });
+}
 
 fn models_dir() -> PathBuf {
     get_app()
@@ -19,10 +49,15 @@ fn models_dir() -> PathBuf {
         .join("models")
 }
 
-fn init_engines() -> Vec<OcrModel> {
+fn init_models() -> Option<OcrModels> {
     let dir = models_dir();
-    let det_path = dir.join("PP-OCRv5_mobile_det.mnn");
-    let det = det_path.to_str().expect("Invalid det model path");
+    let det = match OcrEngine::det_only(dir.join("PP-OCRv5_mobile_det.mnn"), None) {
+        Ok(det) => det,
+        Err(e) => {
+            printlog!("OCR: failed to load detection model: {:?}", e);
+            return None;
+        }
+    };
 
     let models: Vec<(&str, &str, &str)> = vec![
         (
@@ -87,7 +122,7 @@ fn init_engines() -> Vec<OcrModel> {
         ),
     ];
 
-    let mut engines = Vec::new();
+    let mut recs = Vec::new();
 
     for (name, rec_file, charset_file) in models {
         let rec_path = dir.join(rec_file);
@@ -98,42 +133,49 @@ fn init_engines() -> Vec<OcrModel> {
             continue;
         }
 
-        match OcrEngine::new(
-            det,
-            rec_path.to_str().expect("Invalid rec model path"),
-            charset_path.to_str().expect("Invalid charset path"),
-            None,
-        ) {
-            Ok(engine) => {
-                engines.push(OcrModel { engine });
-            }
+        match OcrEngine::rec_only(rec_path, charset_path, None) {
+            Ok(rec) => recs.push(rec),
             Err(e) => {
                 printlog!("OCR: failed to load {} model: {:?}", name, e);
             }
         }
     }
 
-    printlog!("OCR: loaded {} models", engines.len());
-    engines
-}
-
-fn get_engines() -> &'static Vec<OcrModel> {
-    OCR_ENGINES.get_or_init(init_engines)
+    printlog!("OCR: loaded {} models", recs.len());
+    (!recs.is_empty()).then_some(OcrModels { det, recs })
 }
 
 pub fn extract_text_from_image(img_bytes: &[u8]) -> Option<String> {
     let image = image::load_from_memory(img_bytes).ok()?;
 
-    let engines = get_engines();
-    if engines.is_empty() {
+    let mut guard = OCR_MODELS.lock().ok()?;
+    if guard.is_none() {
+        *guard = init_models();
+    }
+    let models = guard.as_ref()?;
+    release_when_idle();
+
+    let lines: Vec<_> = models
+        .det
+        .detect_and_crop(&image)
+        .ok()?
+        .into_iter()
+        .map(|(line, _)| line)
+        .collect();
+    if lines.is_empty() {
         return None;
     }
 
     let mut best_text = String::new();
     let mut best_confidence: f32 = 0.0;
 
-    for model in engines {
-        if let Ok(results) = model.engine.recognize(&image) {
+    for rec in &models.recs {
+        if let Ok(results) = rec.recognize_batch(&lines) {
+            let results: Vec<_> = results
+                .into_iter()
+                .filter(|r| !r.text.is_empty() && r.confidence >= MIN_LINE_CONFIDENCE)
+                .collect();
+
             let total_confidence: f32 = if results.is_empty() {
                 0.0
             } else {

@@ -144,7 +144,13 @@ impl ClipboardManagerExt for FullClipboardDbo {
                 let clipboard_id = clipboard.clipboard.id;
                 let should_encrypt = settings.encryption && is_encryption_key_set();
                 tokio::spawn(async move {
-                    if let Some(ocr_text) = ocr::extract_text_from_image(&image_data) {
+                    let ocr_text = tokio::task::spawn_blocking(move || {
+                        ocr::extract_text_from_image(&image_data)
+                    })
+                    .await
+                    .ok()
+                    .flatten();
+                    if let Some(ocr_text) = ocr_text {
                         let stored_text = if should_encrypt {
                             use crate::service::encrypt::encrypt_data;
                             STANDARD.encode(

@@ -1376,6 +1376,7 @@ dependencies = [
  "image",
  "infer",
  "iroh",
+ "libc",
  "log",
  "migration",
  "mime_guess",
