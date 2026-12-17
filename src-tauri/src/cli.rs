@@ -190,20 +190,17 @@ fn send(command: &str, args: Vec<String>) -> Result<Response, String> {
 
 pub mod server {
     use super::{cli_file, Endpoint, Request, Response, HELP};
-    use crate::{
-        commands::clipboard::{
-            delete_clipboard, get_clipboard, get_clipboards, rename_clipboard, star_clipboard,
-            update_clipboard_content,
-        },
-        prelude::*,
-        service::{
-            cipher::is_encryption_key_set,
-            clipboard::{copy_clipboard_from_id, init_clipboards},
-            custom_command::run_command_hotkey,
-            settings::get_global_settings,
-        },
-        tao::{connection::db, global::get_app},
+    use crate::app::db::db;
+    use crate::app::global::get_app;
+    use crate::clipboard::commands::{
+        delete_clipboard, get_clipboard, get_clipboards, rename_clipboard, star_clipboard,
+        update_clipboard_content,
     };
+    use crate::clipboard::service::{copy_clipboard_from_id, init_clipboards};
+    use crate::crypto::cipher::is_encryption_key_set;
+    use crate::custom_command::service::run_command_hotkey;
+    use crate::prelude::*;
+    use crate::settings::service::get_global_settings;
     use common::types::{enums::ClipboardType, orm_query::FullClipboardDto, types::CustomCommand};
     use entity::clipboard;
     use ring::rand::{SecureRandom, SystemRandom};
