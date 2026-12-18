@@ -102,8 +102,8 @@ tauri-plugin-updater = "2"
 # Reads _NET_ACTIVE_WINDOW to remember which window to paste into.
 x11rb = "0"
 # Not used directly: enables the StatusNotifierItem backend on the tray-icon
-# that tauri pulls in, so the tray reports left clicks.
-tray-icon = { version = "0.25", default-features = false, features = ["ksni"] }
+# that tauri pulls in, so the tray reports left clicks. Must match tauri's version.
+tray-icon = { version = "0.27", default-features = false, features = ["ksni"] }
 # malloc_trim, so memory the OCR models free goes back to the system.
 libc = "0.2"
 
@@ -135,8 +135,6 @@ objc2-app-kit = { version = "0", default-features = false, features = [
 objc2-foundation = { version = "0", default-features = false, features = [
   "std",
 ] }
-
-[profile.release]
 # panic = "abort"
 # codegen-units = 1
 # lto = true

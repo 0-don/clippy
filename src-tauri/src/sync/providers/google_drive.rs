@@ -117,11 +117,7 @@ impl GoogleDriveProviderImpl {
 
         let token_path = std::path::Path::new(&get_data_path().config_path).join(TOKEN_NAME);
 
-        let connector = hyper_rustls::HttpsConnectorBuilder::new()
-            .with_native_roots()?
-            .https_or_http()
-            .enable_http2()
-            .build();
+        let connector = https_connector()?;
 
         let executor = hyper_util::rt::TokioExecutor::new();
         let auth = yup_oauth2::InstalledFlowAuthenticator::with_client(
@@ -138,13 +134,7 @@ impl GoogleDriveProviderImpl {
 
         let client =
             hyper_util::client::legacy::Client::builder(hyper_util::rt::TokioExecutor::new())
-                .build(
-                    hyper_rustls::HttpsConnectorBuilder::new()
-                        .with_native_roots()?
-                        .https_or_http()
-                        .enable_http2()
-                        .build(),
-                );
+                .build(https_connector()?);
 
         Ok(Self(GoogleDriveProvider {
             hub: DriveHub::new(client, auth),
@@ -856,4 +846,16 @@ impl SyncProvider for GoogleDriveProviderImpl {
             .await
             .is_ok()
     }
+}
+
+// ring, because aws-lc-rs needs cmake and nasm on the Windows runners.
+#[allow(deprecated)]
+fn https_connector(
+) -> std::io::Result<hyper_rustls::HttpsConnector<hyper_util::client::legacy::connect::HttpConnector>>
+{
+    Ok(hyper_rustls::HttpsConnectorBuilder::new()
+        .with_native_roots()?
+        .https_or_http()
+        .enable_http2()
+        .build())
 }
