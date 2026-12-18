@@ -70,14 +70,14 @@ export const FileClipboard: Component<FileClipboardProps> = (props) => {
             <span class="truncate text-sm">
               {data.count} {type}
             </span>
-            <span class="text-muted-foreground text-xs">
+            <span class="text-xs text-muted-foreground">
               {formatBytes(data.size)}
             </span>
           </span>
         ))}
 
         <div
-          class="text-muted-foreground text-left text-xs font-thin"
+          class="text-left text-xs font-thin text-muted-foreground"
           title={dayjs.utc(props.data.clipboard.created_at).format()}
         >
           {fromNow()}

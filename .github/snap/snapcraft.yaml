@@ -1,6 +1,6 @@
 name: clippy-clipboard
 version: "{{VERSION}}"
-summary: {{DESCRIPTION}}
+summary: { { DESCRIPTION } }
 description: |
   Privacy focused clipboard manager with sync & encryption.
   Supports text, images, files, HTML, and RTF content.

@@ -34,13 +34,13 @@ function App() {
       <Show when={AppStore.passwordLock()}>
         <PasswordLock />
       </Show>
-      <div class="glass-surface bg-background text-foreground flex h-full w-full overflow-hidden">
-        <div class="bg-secondary flex w-12 flex-col items-center space-y-3 pt-2">
+      <div class="glass-surface flex h-full w-full overflow-hidden bg-background text-foreground">
+        <div class="flex w-12 flex-col items-center space-y-3 bg-secondary pt-2">
           <AppSidebar />
         </div>
         <div class="flex h-screen min-w-0 flex-1 flex-col">
           <div class="z-10 flex w-full justify-between overflow-visible px-2 py-1">
-            <p class="text-muted-foreground text-xs font-semibold uppercase select-none">
+            <p class="text-xs font-semibold text-muted-foreground uppercase select-none">
               {t(AppStore.getCurrentTab().name)}
             </p>
             <Show

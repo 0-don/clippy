@@ -56,16 +56,16 @@ modules:
     sources:
       - type: git
         url: https://github.com/0-don/clippy.git
-        commit: {{COMMIT_HASH}}
+        commit: { { COMMIT_HASH } }
       - node-sources.json
       - cargo-sources.json
       - type: file
         url: https://github.com/zibo-chen/MNN-Prebuilds/releases/download/dev/mnn-dev-linux-x86_64.tar.gz
-        sha256: {{MNN_X86_64_SHA256}}
+        sha256: { { MNN_X86_64_SHA256 } }
         only-arches:
           - x86_64
       - type: file
         url: https://github.com/zibo-chen/MNN-Prebuilds/releases/download/dev/mnn-dev-linux-aarch64.tar.gz
-        sha256: {{MNN_AARCH64_SHA256}}
+        sha256: { { MNN_AARCH64_SHA256 } }
         only-arches:
           - aarch64

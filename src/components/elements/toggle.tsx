@@ -23,9 +23,7 @@ export const Toggle: Component<ToggleProps> = (props) => {
         class={cn(
           "relative h-4 w-11 rounded-full peer-focus:outline-hidden after:absolute after:inset-s-0.5 after:top-0 after:h-4 after:w-4 after:rounded-full after:border after:border-transparent after:bg-secondary after:transition-all after:content-[''] peer-checked:after:translate-x-[150%] peer-checked:after:border-transparent peer-checked:rtl:after:-translate-x-full border-border",
           "dark:bg-opacity-20 peer-checked:bg-primary bg-secondary after:z-40 dark:after:bg-muted",
-          props.checked
-            ? "bg-primary"
-            : "bg-secondary",
+          props.checked ? "bg-primary" : "bg-secondary",
           props?.disabled ? "cursor-not-allowed" : "cursor-pointer",
         )}
       >

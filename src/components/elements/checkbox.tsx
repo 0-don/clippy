@@ -14,18 +14,18 @@ export const CheckBox: Component<CheckBoxProps> = (props) => {
       class="flex items-center"
       onClick={() => props.onChange(!props.checked)}
     >
-      <div class="border-border bg-background relative flex h-[1.1rem] w-[1.1rem] shrink-0 items-center justify-center rounded-xs border">
+      <div class="relative flex h-[1.1rem] w-[1.1rem] shrink-0 items-center justify-center rounded-xs border border-border bg-background">
         <input
           type="checkbox"
           class="checkbox absolute h-full w-full cursor-pointer opacity-0"
           checked={props.checked}
           readonly
         />
-        <div class="check-icon bg-primary text-primary-foreground hidden rounded-xs">
-          <FiCheck class="text-primary-foreground m-0.5 text-sm" />
+        <div class="check-icon hidden rounded-xs bg-primary text-primary-foreground">
+          <FiCheck class="m-0.5 text-sm text-primary-foreground" />
         </div>
       </div>
-      <p class="text-muted-foreground ml-2 text-sm leading-4 font-normal">
+      <p class="ml-2 text-sm leading-4 font-normal text-muted-foreground">
         {props.label}
       </p>
     </button>

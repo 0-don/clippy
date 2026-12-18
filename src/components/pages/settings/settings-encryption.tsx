@@ -35,7 +35,7 @@ export const SettingsEncryption: Component<SettingsEncryptionProps> = ({}) => {
       title={t("SETTINGS.ENCRYPT.ENCRYPT_DECRYPT")}
     >
       <div class="px-5 pb-5">
-        <p class="text-muted-foreground text-sm">
+        <p class="text-sm text-muted-foreground">
           {t("SETTINGS.ENCRYPT.INFO")}
         </p>
         <Show

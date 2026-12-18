@@ -52,7 +52,7 @@ export const HtmlTooltip: Component<HtmlTooltipProps> = (props) => {
         {(pos) => (
           <Portal>
             <div
-              class="bg-popover text-popover-foreground pointer-events-none fixed z-9999 truncate rounded-md p-1 shadow-lg"
+              class="pointer-events-none fixed z-9999 truncate rounded-md bg-popover p-1 text-popover-foreground shadow-lg"
               style={{
                 left: `${pos().left}px`,
                 top: `${pos().top}px`,

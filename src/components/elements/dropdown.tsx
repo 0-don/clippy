@@ -18,7 +18,7 @@ export const Dropdown: Component<DropdownProps> = (props) => {
   return (
     <div
       onClick={() => select?.dispatchEvent(new MouseEvent("mousedown"))}
-      class={`${props.className ? props.className : ""} group border-border bg-popover text-foreground flex items-center justify-between rounded-md border p-1 px-1.5 text-sm focus:ring-0 focus:outline-hidden`}
+      class={`${props.className ? props.className : ""} group flex items-center justify-between rounded-md border border-border bg-popover p-1 px-1.5 text-sm text-foreground focus:ring-0 focus:outline-hidden`}
     >
       <select
         ref={select}
@@ -36,7 +36,7 @@ export const Dropdown: Component<DropdownProps> = (props) => {
           </option>
         ))}
       </select>
-      <VsArrowSwap class="group-hover:text-primary rotate-90" />
+      <VsArrowSwap class="rotate-90 group-hover:text-primary" />
     </div>
   );
 };

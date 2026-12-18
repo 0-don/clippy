@@ -201,7 +201,11 @@ export type TextMatcher = {
 };
 
 export type SyncState =
-  "disabled" | "connecting" | "synced" | "auth_error" | "error";
+  | "disabled"
+  | "connecting"
+  | "synced"
+  | "auth_error"
+  | "error";
 
 export type SyncStatus = {
   state: SyncState;

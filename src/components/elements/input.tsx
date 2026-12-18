@@ -35,7 +35,7 @@ export const Input: Component<InputProps> = (props) => {
 
   return (
     <div
-      class={`group border-border bg-popover focus-within:border-primary flex items-center justify-between rounded-md border p-1 px-1.5 text-sm ${props.class || ""}`}
+      class={`group flex items-center justify-between rounded-md border border-border bg-popover p-1 px-1.5 text-sm focus-within:border-primary ${props.class || ""}`}
     >
       <input
         {...inputProps}

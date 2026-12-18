@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 
 const root = resolve();
-const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+const version = JSON.parse(
+  readFileSync(join(root, "package.json"), "utf8"),
+).version;
 
 // Cargo.toml
 const cargoPath = join(root, "src-tauri/Cargo.toml");
@@ -21,17 +23,14 @@ const readmePath = join(root, "README.md");
 let readme = readFileSync(readmePath, "utf8");
 readme = readme.replace(
   /\/releases\/download\/v[\d.]+\/clippy[_-][\d.]+/g,
-  (match) => match.replace(/[\d]+\.[\d]+\.[\d]+/g, version)
+  (match) => match.replace(/[\d]+\.[\d]+\.[\d]+/g, version),
 );
 writeFileSync(readmePath, readme);
 
 // Cargo.lock - update the clippy package version
 const lockPath = join(root, "src-tauri/Cargo.lock");
 let lock = readFileSync(lockPath, "utf8");
-lock = lock.replace(
-  /(name = "clippy"\nversion = )"[^"]*"/,
-  `$1"${version}"`
-);
+lock = lock.replace(/(name = "clippy"\nversion = )"[^"]*"/, `$1"${version}"`);
 writeFileSync(lockPath, lock);
 
 // NSIS installer hooks
@@ -63,7 +62,9 @@ LangString ^UninstallCaption \${LANG_KOREAN} "clippy ${version} 제거"
 LangString ^UninstallCaption \${LANG_TURKISH} "clippy ${version} Kaldirma"
 LangString ^UninstallCaption \${LANG_ITALIAN} "Disinstallazione di clippy ${version}"
 LangString ^UninstallCaption \${LANG_DUTCH} "Verwijderen van clippy ${version}"
-`
+`,
 );
 
-console.log(`Synced version ${version} to Cargo.toml, tauri.conf.json, Cargo.lock, README.md, installer-hooks.nsh`);
+console.log(
+  `Synced version ${version} to Cargo.toml, tauri.conf.json, Cargo.lock, README.md, installer-hooks.nsh`,
+);

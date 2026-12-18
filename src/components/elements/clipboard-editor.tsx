@@ -67,7 +67,7 @@ export const ClipboardEditor: Component<ClipboardEditorProps> = (props) => {
 
   return (
     <div
-      class="bg-background fixed inset-0 z-9999 flex flex-col p-3"
+      class="fixed inset-0 z-9999 flex flex-col bg-background p-3"
       onKeyDown={onKeyDown}
     >
       <div class="mb-2 flex items-center justify-between">
@@ -75,7 +75,7 @@ export const ClipboardEditor: Component<ClipboardEditorProps> = (props) => {
         <FiX
           onClick={props.onClose}
           title={t("CLIPBOARD.CANCEL")}
-          class="text-foreground cursor-pointer hover:text-red-600 dark:hover:text-red-500"
+          class="cursor-pointer text-foreground hover:text-red-600 dark:hover:text-red-500"
         />
       </div>
 
@@ -90,7 +90,7 @@ export const ClipboardEditor: Component<ClipboardEditorProps> = (props) => {
         when={!loading()}
         fallback={
           <div class="flex flex-1 items-center justify-center">
-            <ImSpinner class="text-foreground animate-spin" />
+            <ImSpinner class="animate-spin text-foreground" />
           </div>
         }
       >
@@ -99,7 +99,7 @@ export const ClipboardEditor: Component<ClipboardEditorProps> = (props) => {
           value={data()}
           onInput={(e) => setData(e.currentTarget.value)}
           placeholder={t("CLIPBOARD.ENTER_CONTENT")}
-          class="border-border bg-background text-foreground focus:border-primary mt-2 min-h-0 flex-1 resize-none rounded border px-2 py-1 font-mono text-xs outline-none"
+          class="mt-2 min-h-0 flex-1 resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs text-foreground outline-none focus:border-primary"
         />
       </Show>
 

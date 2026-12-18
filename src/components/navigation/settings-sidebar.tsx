@@ -36,7 +36,7 @@ export const SettingsSidebar: Component = () => {
   });
 
   return (
-    <nav class="bg-secondary flex w-40 shrink-0 flex-col gap-1 overflow-y-auto p-2">
+    <nav class="flex w-40 shrink-0 flex-col gap-1 overflow-y-auto bg-secondary p-2">
       <For each={SettingsStore.tabs()} keyed={(tab) => tab.name}>
         {(tab) => (
           <button

@@ -19,7 +19,7 @@ export const AppSidebar: Component<AppSidebarProps> = ({}) => {
           return (
             <div
               class={[
-                "hover:text-foreground relative flex h-6 w-full cursor-pointer items-center justify-center py-5 text-xl select-none",
+                "relative flex h-6 w-full cursor-pointer items-center justify-center py-5 text-xl select-none hover:text-foreground",
                 tab().current ? "text-foreground" : "text-muted-foreground",
               ]}
               title={t(tab().name)}
@@ -28,7 +28,7 @@ export const AppSidebar: Component<AppSidebarProps> = ({}) => {
               <Dynamic component={tab().Icon} title={t(tab().name)} />
               <Show when={HotkeyStore.globalHotkeyEvent() && hotkey()}>
                 {(key) => (
-                  <div class="bg-secondary text-secondary-foreground absolute -top-0.5 left-1 rounded-xs px-1 py-1 text-xs font-semibold">
+                  <div class="absolute -top-0.5 left-1 rounded-xs bg-secondary px-1 py-1 text-xs font-semibold text-secondary-foreground">
                     {key().key}
                   </div>
                 )}

@@ -199,7 +199,7 @@ export const SettingsGeneral: Component<SettingsGeneralProps> = ({}) => {
                 {t("SETTINGS.GENERAL.SUPPRESS_HOTKEY_ON_FULLSCREEN")}
               </h6>
             </div>
-            <p class="text-muted-foreground ml-6 text-xs">
+            <p class="ml-6 text-xs text-muted-foreground">
               {t("SETTINGS.GENERAL.SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO")}
             </p>
           </div>
@@ -222,7 +222,7 @@ export const SettingsGeneral: Component<SettingsGeneralProps> = ({}) => {
               <TbOutlineTextRecognition />
               <h6 class="text-sm">{t("SETTINGS.GENERAL.OCR")}</h6>
             </div>
-            <p class="text-muted-foreground ml-6 text-xs">
+            <p class="ml-6 text-xs text-muted-foreground">
               {t("SETTINGS.GENERAL.OCR_INFO")}
             </p>
           </div>
@@ -245,7 +245,7 @@ export const SettingsGeneral: Component<SettingsGeneralProps> = ({}) => {
               <RiDeviceKeyboardFill />
               <h6 class="text-sm">{t("SETTINGS.GENERAL.PASTE_ON_SELECT")}</h6>
             </div>
-            <p class="text-muted-foreground ml-6 text-xs">
+            <p class="ml-6 text-xs text-muted-foreground">
               {t("SETTINGS.GENERAL.PASTE_ON_SELECT_INFO")}
             </p>
           </div>

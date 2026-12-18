@@ -142,7 +142,7 @@ export const SettingsBackup: Component<SettingsBackupProps> = ({}) => {
               <TbOutlineMail />
               <h6 class="text-sm">{t("SETTINGS.BACKUP.ACCOUNT")}</h6>
             </div>
-            <span class="text-muted-foreground truncate text-sm">
+            <span class="truncate text-sm text-muted-foreground">
               {syncStatus()?.email ?? "..."}
             </span>
           </div>
@@ -159,7 +159,7 @@ export const SettingsBackup: Component<SettingsBackupProps> = ({}) => {
                 when={syncStatus()?.state === "error" && syncStatus()?.error}
               >
                 <p
-                  class="text-muted-foreground ml-6 truncate text-xs"
+                  class="ml-6 truncate text-xs text-muted-foreground"
                   title={syncStatus()?.error ?? ""}
                 >
                   {syncStatus()?.error}
@@ -195,7 +195,7 @@ export const SettingsBackup: Component<SettingsBackupProps> = ({}) => {
                       {device.name}{" "}
                       <span class="text-muted-foreground">({device.os})</span>
                     </span>
-                    <span class="text-muted-foreground shrink-0">
+                    <span class="shrink-0 text-muted-foreground">
                       {deviceStatus(device)}
                     </span>
                   </div>
@@ -235,7 +235,7 @@ export const SettingsBackup: Component<SettingsBackupProps> = ({}) => {
           <div class="relative w-full cursor-pointer">
             <div
               title={databaseUrl()}
-              class="border-border bg-popover focus:bg-muted text-foreground w-full truncate rounded-md border px-3 py-0.5 text-left text-sm italic focus:outline-hidden"
+              class="w-full truncate rounded-md border border-border bg-popover px-3 py-0.5 text-left text-sm text-foreground italic focus:bg-muted focus:outline-hidden"
             >
               {databaseUrl()}
             </div>
@@ -280,7 +280,7 @@ export const SettingsBackup: Component<SettingsBackupProps> = ({}) => {
           <div class="relative w-full cursor-pointer">
             <div
               title={configUrl()}
-              class="border-border bg-popover focus:bg-muted text-foreground w-full truncate rounded-md border px-3 py-0.5 text-left text-sm italic focus:outline-hidden"
+              class="w-full truncate rounded-md border border-border bg-popover px-3 py-0.5 text-left text-sm text-foreground italic focus:bg-muted focus:outline-hidden"
             >
               {configUrl()}
             </div>

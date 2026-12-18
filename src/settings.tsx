@@ -27,9 +27,9 @@ const Settings = () => {
   });
 
   return (
-    <div class="glass-surface bg-background text-foreground absolute flex h-full w-full overflow-hidden">
+    <div class="glass-surface absolute flex h-full w-full overflow-hidden bg-background text-foreground">
       <SettingsSidebar />
-      <div class="text-foreground min-w-0 flex-1 overflow-y-auto px-5 pt-5">
+      <div class="min-w-0 flex-1 overflow-y-auto px-5 pt-5 text-foreground">
         <Show
           when={SettingsStore.getCurrentTab()?.name === "SETTINGS.TAB.GENERAL"}
         >

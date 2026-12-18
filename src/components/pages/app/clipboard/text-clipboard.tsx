@@ -50,7 +50,7 @@ export const TextClipboard: Component<TextClipboardProps> = (props) => {
       case ClipboardTextType.Hex:
         return () => (
           <div
-            class="border-border h-5 w-5 rounded-md border border-solid"
+            class="h-5 w-5 rounded-md border border-solid border-border"
             style={{
               "background-color": data()?.includes("#") ? data() : `#${data()}`,
             }}
@@ -59,7 +59,7 @@ export const TextClipboard: Component<TextClipboardProps> = (props) => {
       case ClipboardTextType.Rgb:
         return () => (
           <div
-            class="border-border h-5 w-5 rounded-md border border-solid"
+            class="h-5 w-5 rounded-md border border-solid border-border"
             style={{ "background-color": rgbCompatible(data() || "")! }}
           />
         );
@@ -96,7 +96,7 @@ export const TextClipboard: Component<TextClipboardProps> = (props) => {
               </p>
               <p
                 class={[
-                  "text-muted-foreground w-[calc(100vw-6.5rem)] text-left text-xs",
+                  "w-[calc(100vw-6.5rem)] text-left text-xs text-muted-foreground",
                   expandedClass(),
                 ]}
               >
@@ -119,7 +119,7 @@ export const TextClipboard: Component<TextClipboardProps> = (props) => {
             </p>
           )}
           <div
-            class="text-muted-foreground text-left text-xs font-thin"
+            class="text-left text-xs font-thin text-muted-foreground"
             title={new Date(props.data.clipboard.created_at).toLocaleString()}
           >
             {fromNow()}

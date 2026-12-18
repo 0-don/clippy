@@ -63,13 +63,13 @@ export const SearchBar: Component<SearchBarProps> = ({}) => {
 
   return (
     <>
-      <div class="bg-card flex items-center">
+      <div class="flex items-center bg-card">
         <div class="relative w-full">
           <div class="absolute inset-y-0 left-2 flex items-center">
             <Show
               when={!ClipboardStore.isSearching()}
               fallback={
-                <ImSpinner2 class="text-foreground animate-spin opacity-50" />
+                <ImSpinner2 class="animate-spin text-foreground opacity-50" />
               }
             >
               <FiSearch class="text-foreground opacity-50" />
@@ -77,7 +77,7 @@ export const SearchBar: Component<SearchBarProps> = ({}) => {
           </div>
           <input
             placeholder={t("CLIPBOARD.SEARCH_ENTRIES")}
-            class="bg-secondary focus:bg-muted border-border text-foreground w-full border py-2 pr-2 pl-8 placeholder:text-sm focus:outline-hidden"
+            class="w-full border border-border bg-secondary py-2 pr-2 pl-8 text-foreground placeholder:text-sm focus:bg-muted focus:outline-hidden"
             type="text"
             autofocus
             autocomplete="off"

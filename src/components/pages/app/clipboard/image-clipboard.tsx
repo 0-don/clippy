@@ -77,7 +77,7 @@ export const ImageClipboard: Component<ImageClipboardProps> = (props) => {
           />
         )}
         <div
-          class="text-muted-foreground text-left text-xs font-thin"
+          class="text-left text-xs font-thin text-muted-foreground"
           title={dayjs.utc(props.data.clipboard.created_at).format()}
         >
           {fromNow()}

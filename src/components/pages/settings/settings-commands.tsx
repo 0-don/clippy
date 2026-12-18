@@ -128,7 +128,7 @@ export const SettingsCommands: Component = () => {
         />
       }
     >
-      <p class="text-muted-foreground px-5 pb-3 text-sm">
+      <p class="px-5 pb-3 text-sm text-muted-foreground">
         {t("SETTINGS.COMMANDS.INFO")}
       </p>
       <datalist id="command-interpreters">
@@ -202,7 +202,7 @@ const CommandEditor: Component<CommandEditorProps> = (props) => {
   const script = () => props.command().scripts[os()];
 
   return (
-    <div class="border-border flex flex-col gap-2.5 rounded-md border p-3">
+    <div class="flex flex-col gap-2.5 rounded-md border border-border p-3">
       <div class="flex items-center gap-2.5">
         <Input
           class="flex-1"
@@ -300,7 +300,7 @@ const CommandEditor: Component<CommandEditorProps> = (props) => {
         onChange={(e) => updateScript({ interpreter: e.currentTarget.value })}
       />
       <textarea
-        class="border-border bg-popover text-foreground focus:border-primary min-h-24 w-full resize-y rounded-md border p-1.5 font-mono text-xs focus:outline-hidden"
+        class="min-h-24 w-full resize-y rounded-md border border-border bg-popover p-1.5 font-mono text-xs text-foreground focus:border-primary focus:outline-hidden"
         placeholder={t("SETTINGS.COMMANDS.SCRIPT")}
         spellcheck="false"
         value={script().script}
@@ -311,7 +311,7 @@ const CommandEditor: Component<CommandEditorProps> = (props) => {
         <Show
           when={os() === currentOs()}
           fallback={
-            <p class="text-muted-foreground text-xs">
+            <p class="text-xs text-muted-foreground">
               {t("SETTINGS.COMMANDS.TEST_OTHER_OS")}
             </p>
           }

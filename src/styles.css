@@ -395,22 +395,45 @@ body {
 [data-glass="on"] {
   --glass-opacity: 0.55; /* fallback; <html> overrides live from the slider */
 
-  --glass-surface-alpha: clamp(0%, calc(15% + var(--glass-opacity) * 80%), 100%);
-  --glass-secondary-alpha: clamp(0%, calc(18% + var(--glass-opacity) * 79%), 100%);
+  --glass-surface-alpha: clamp(
+    0%,
+    calc(15% + var(--glass-opacity) * 80%),
+    100%
+  );
+  --glass-secondary-alpha: clamp(
+    0%,
+    calc(18% + var(--glass-opacity) * 79%),
+    100%
+  );
   --glass-card-alpha: clamp(0%, calc(26% + var(--glass-opacity) * 72%), 100%);
   --glass-muted-alpha: clamp(0%, calc(22% + var(--glass-opacity) * 76%), 100%);
-  --glass-popover-alpha: clamp(0%, calc(40% + var(--glass-opacity) * 60%), 100%);
+  --glass-popover-alpha: clamp(
+    0%,
+    calc(40% + var(--glass-opacity) * 60%),
+    100%
+  );
 }
 /* Light themes are near-white with DARK text: a higher floor so a dark wallpaper
    bleeding through the thin end can't drop contrast and break readability. */
 [data-glass="on"]:not(.dark) {
-  --glass-surface-alpha: clamp(0%, calc(50% + var(--glass-opacity) * 50%), 100%);
-  --glass-secondary-alpha: clamp(0%, calc(53% + var(--glass-opacity) * 47%), 100%);
+  --glass-surface-alpha: clamp(
+    0%,
+    calc(50% + var(--glass-opacity) * 50%),
+    100%
+  );
+  --glass-secondary-alpha: clamp(
+    0%,
+    calc(53% + var(--glass-opacity) * 47%),
+    100%
+  );
   --glass-card-alpha: clamp(0%, calc(60% + var(--glass-opacity) * 40%), 100%);
   --glass-muted-alpha: clamp(0%, calc(56% + var(--glass-opacity) * 44%), 100%);
-  --glass-popover-alpha: clamp(0%, calc(70% + var(--glass-opacity) * 30%), 100%);
+  --glass-popover-alpha: clamp(
+    0%,
+    calc(70% + var(--glass-opacity) * 30%),
+    100%
+  );
 }
-
 
 /** @type {import('tailwindcss').Config} */
 

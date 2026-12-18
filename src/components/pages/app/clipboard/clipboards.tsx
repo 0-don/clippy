@@ -46,7 +46,7 @@ export const Clipboards: Component = () => {
           when={!ClipboardStore.isSearching()}
           fallback={
             <div class="flex h-screen w-full items-center justify-center">
-              <ImSpinner2 class="text-foreground animate-spin text-4xl opacity-30" />
+              <ImSpinner2 class="animate-spin text-4xl text-foreground opacity-30" />
             </div>
           }
         >
@@ -67,13 +67,13 @@ export const Clipboards: Component = () => {
         <Show when={scrollToTop()}>
           <button
             type="button"
-            class="bg-secondary hover:bg-muted absolute right-4 bottom-5 z-10 rounded-full px-2 py-1"
+            class="absolute right-4 bottom-5 z-10 rounded-full bg-secondary px-2 py-1 hover:bg-muted"
             onClick={ClipboardStore.init}
           >
             <div class="relative flex items-center justify-center py-1">
-              <FiArrowUp class="text-foreground! text-xl" />
+              <FiArrowUp class="text-xl text-foreground!" />
               <Show when={HotkeyStore.globalHotkeyEvent()}>
-                <div class="bg-card absolute top-0 left-0 -mt-3 -ml-3 rounded-xs px-1 text-[12px] font-semibold">
+                <div class="absolute top-0 left-0 -mt-3 -ml-3 rounded-xs bg-card px-1 text-[12px] font-semibold">
                   {
                     HotkeyStore.hotkeys().find(
                       (key) => key.event === HotkeyEvent.ScrollToTop,
