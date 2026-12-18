@@ -22,26 +22,6 @@ windows = { version = "0.62", features = [
   "Foundation_Collections",
 ] }
 
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = [
-  "std",
-  "NSArray",
-  "NSData",
-  "NSDictionary",
-  "NSString",
-  "NSError",
-  "NSEnumerator",
-] }
-objc2-vision = { version = "0.3", default-features = false, features = [
-  "std",
-  "VNRequest",
-  "VNRequestHandler",
-  "VNRecognizeTextRequest",
-  "VNObservation",
-  "VNTypes",
-] }
-
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"
 

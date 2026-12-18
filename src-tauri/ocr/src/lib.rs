@@ -1,15 +1,14 @@
-//! Text in copied images. The OS engine reads it on Windows and macOS; PP-OCRv6
-//! runs on Linux and wherever the OS has no engine for the language.
+//! Text in copied images. Windows OCR reads it when the language pack is installed
+//! (31 MiB peak against 223 for PP-OCR); PP-OCRv6 runs everywhere else. macOS
+//! Vision was measured at 955 MiB peak and five times slower, so it is not used.
 
 pub mod paddle;
-#[cfg(target_os = "macos")]
-mod vision;
 #[cfg(windows)]
 mod win;
 
 use std::path::Path;
 
-/// The OS has no OCR engine for this language, or none at all.
+/// Windows has no OCR pack for this language, or the platform has no OS engine.
 #[derive(Debug)]
 pub struct Unavailable;
 
@@ -24,9 +23,7 @@ pub fn recognize(image: &[u8], language: &str, models: &Path) -> Option<String> 
 pub fn native(image: &[u8], language: &str) -> Result<Option<String>, Unavailable> {
     #[cfg(windows)]
     return win::recognize(image, language);
-    #[cfg(target_os = "macos")]
-    return vision::recognize(image, language);
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(not(windows))]
     {
         let _ = (image, language);
         Err(Unavailable)
