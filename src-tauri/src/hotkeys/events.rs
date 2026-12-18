@@ -1,11 +1,11 @@
-use crate::app::global::{
-    get_app, get_global_hotkey_store, get_hotkey_running, get_hotkey_stop_tx, get_main_window,
-    get_window_hotkey_store,
-};
+use crate::app::global::{get_app, get_main_window};
 use crate::clipboard::service::{copy_clipboard_from_index, init_clipboards};
 use crate::custom_command::service::{find_command, run_command_hotkey};
 use crate::hotkeys::fullscreen_detector::is_other_window_fullscreen;
 use crate::hotkeys::manager::{register_hotkeys, unregister_hotkeys, upsert_hotkeys_in_store};
+use crate::hotkeys::state::{
+    get_global_hotkey_store, get_hotkey_running, get_hotkey_stop_tx, get_window_hotkey_store,
+};
 use crate::paste::keyboard::{paste_on_select, type_last_clipboard};
 use crate::prelude::*;
 use crate::settings::service::get_global_settings;

@@ -1,5 +1,6 @@
-use crate::app::global::{get_hotkey_running, get_main_window, get_window_stop_tx};
+use crate::app::global::get_main_window;
 use crate::hotkeys::manager::unregister_hotkeys;
+use crate::hotkeys::state::{get_hotkey_running, get_window_stop_tx};
 use crate::prelude::*;
 use common::types::enums::ListenEvent;
 use tauri::{Emitter, WindowEvent};

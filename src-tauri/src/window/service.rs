@@ -1,7 +1,8 @@
-use crate::app::global::{get_app, get_main_window, get_window_stop_tx};
+use crate::app::global::{get_app, get_main_window};
 use crate::crypto::cipher::init_encryption_password_lock;
 use crate::hotkeys::manager::unregister_hotkeys;
 use crate::hotkeys::service::init_hotkey_event;
+use crate::hotkeys::state::get_window_stop_tx;
 use crate::paste::target_window::capture_target_window;
 use crate::prelude::*;
 use crate::settings::service::get_global_settings;

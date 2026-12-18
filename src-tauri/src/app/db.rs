@@ -1,11 +1,12 @@
 use crate::app::config::{get_config, get_data_path};
-use crate::app::statics::DB;
+use crate::app::global::get_app;
 use common::{constants::DB_NAME, types::types::Config};
 use migration::{DbErr, Migrator, MigratorTrait};
 use sea_orm::sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sea_orm::sqlx::ConnectOptions as SqlxConnectOptions;
 use sea_orm::{DbConn, SqlxSqliteConnector};
 use std::time::Duration;
+use tauri::Manager;
 
 pub async fn init_db() -> Result<(), DbErr> {
     let database_url = if cfg!(debug_assertions) {
@@ -64,8 +65,7 @@ async fn connect_and_migrate(database_url: &str) -> Result<DbConn, DbErr> {
 }
 
 fn set_db(conn: DbConn) {
-    DB.set(conn)
-        .unwrap_or_else(|_| panic!("Database already initialized"));
+    get_app().manage(conn);
 }
 
 /// Extract the filesystem path from a `sqlite://<path>?...` URL. Returns None for
@@ -110,7 +110,7 @@ fn backup_broken_db(path: &str) {
 }
 
 pub fn db() -> &'static DbConn {
-    DB.get().expect("Database not initialized")
+    get_app().state::<DbConn>().inner()
 }
 
 /// Only mode/cache/immutable/vfs are valid sqlx URL params. Pragmas (WAL etc.) are set

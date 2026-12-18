@@ -1,5 +1,6 @@
 use crate::app::db::db;
-use crate::app::global::{get_app, get_cache};
+use crate::app::global::get_app;
+use crate::clipboard::cache::get_cache;
 use crate::clipboard::ocr;
 use crate::clipboard::service::{
     get_recent_clipboards_db, insert_clipboard_dbo, new_clipboard_event, upsert_clipboard_dto,

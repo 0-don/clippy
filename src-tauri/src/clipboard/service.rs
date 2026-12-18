@@ -1,5 +1,6 @@
 use crate::app::db::db;
-use crate::app::global::{get_app, get_cache, get_main_window};
+use crate::app::global::{get_app, get_main_window};
+use crate::clipboard::cache::get_cache;
 use crate::clipboard::manager::detect_text_type;
 use crate::crypto::cipher::is_encryption_key_set;
 use crate::crypto::decrypt::decrypt_clipboard;

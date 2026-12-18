@@ -1,6 +1,6 @@
 use crate::app::db::db;
-use crate::app::global::{get_app, get_cache};
-use crate::app::statics::SEARCH_GENERATION;
+use crate::app::global::get_app;
+use crate::clipboard::cache::get_cache;
 use crate::clipboard::service::{
     clear_clipboards_db, copy_clipboard_from_id, delete_clipboards_db, filter_clipboards,
     get_all_clipboards_db, get_clipboard_count_db, get_clipboard_db, get_clipboards_db,
@@ -29,6 +29,9 @@ use std::fs::File;
 use std::sync::atomic::Ordering;
 use tauri::ipc::Channel;
 use tauri::Manager;
+
+/// Bumped by every search; an in-flight stream stops once a newer search started.
+static SEARCH_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[tauri::command]
 pub async fn get_clipboards(

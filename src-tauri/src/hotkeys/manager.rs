@@ -1,5 +1,6 @@
-use crate::app::global::{get_app, get_global_hotkey_store, get_window_hotkey_store};
+use crate::app::global::get_app;
 use crate::hotkeys::service::get_all_hotkeys_db;
+use crate::hotkeys::state::{get_global_hotkey_store, get_window_hotkey_store};
 use crate::prelude::*;
 use crate::settings::service::get_global_settings;
 use common::{

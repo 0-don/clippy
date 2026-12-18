@@ -1,10 +1,12 @@
 use crate::app::config::setup_config;
 use crate::app::db::init_db;
-use crate::app::statics::setup_globals;
+use crate::app::global::set_app;
 use crate::cli::server::setup_cli_server;
+use crate::clipboard::cache::ClipboardCache;
 use crate::clipboard::listener::setup_clipboard_listener;
 use crate::crypto::cipher::init_encryption_password_lock;
 use crate::hotkeys::events::setup_hotkey_listener;
+use crate::hotkeys::state::HotkeyState;
 use crate::p2p::setup_p2p;
 use crate::settings::service::{autostart, setup_settings};
 use crate::sync::service::setup_sync_interval;
@@ -12,8 +14,14 @@ use crate::window::events::setup_window_event_listener;
 use crate::window::service::setup_window;
 use crate::window::tray::setup_system_tray;
 
+use tauri::Manager;
+
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'static>> {
-    setup_globals(app);
+    set_app(app.handle().clone());
+    app.manage(HotkeyState::default());
+    app.manage(ClipboardCache::default());
+    #[cfg(target_os = "linux")]
+    std::env::set_var("GLOBAL_HOTKEY_APP_ID", "clippy");
     setup_config();
 
     tokio::task::block_in_place(|| {
