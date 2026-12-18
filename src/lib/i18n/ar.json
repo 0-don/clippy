@@ -4,7 +4,11 @@
     "COPYRIGHT": "جميع الحقوق محفوظة لشركة DC.",
     "DEVELOPED_BY": "تم تطويره بواسطة 0-don. مدعوم بواسطة Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "لا توجد تحديثات متاحة حاليًا",
-    "OFFICIAL_WEBSITE": "الموقع الرسمي"
+    "OFFICIAL_WEBSITE": "الموقع الرسمي",
+    "UPDATE_AVAILABLE": "الإصدار {{version}} متاح",
+    "UPDATE_NOW": "حدّث الآن",
+    "UPDATING": "جارٍ التحديث...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "حدّثه عبر مدير الحزم"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "نسخ كـ HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "يكتم مفاتيح الاختصار العامة عندما يكون تطبيق آخر في وضع ملء الشاشة",
       "SWITCH_THEME": "تبديل الثيم",
       "SYSTEM": "نظام",
-      "WINDOW_SCALE": "مقياس النافذة"
+      "WINDOW_SCALE": "مقياس النافذة",
+      "VERSION": "الإصدار"
     },
     "HISTORY": {
       "CLEAR_ALL": "امسح الكل",

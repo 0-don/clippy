@@ -4,7 +4,11 @@
     "COPYRIGHT": "Copyright(C) DC. 無断転載禁止。",
     "DEVELOPED_BY": "0-don によって開発されました。Tauri を搭載しています。",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "現在利用可能なアップデートはありません",
-    "OFFICIAL_WEBSITE": "公式ウェブサイト"
+    "OFFICIAL_WEBSITE": "公式ウェブサイト",
+    "UPDATE_AVAILABLE": "バージョン {{version}} が利用可能です",
+    "UPDATE_NOW": "今すぐ更新",
+    "UPDATING": "更新中…",
+    "UPDATE_VIA_PACKAGE_MANAGER": "パッケージマネージャーで更新してください"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "HTMLとしてコピー",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "別のアプリケーションがフルスクリーンモードの場合、グローバルホットキーを抑制します",
       "SWITCH_THEME": "テーマを切り替える",
       "SYSTEM": "システム",
-      "WINDOW_SCALE": "ウィンドウスケール"
+      "WINDOW_SCALE": "ウィンドウスケール",
+      "VERSION": "バージョン"
     },
     "HISTORY": {
       "CLEAR_ALL": "すべてクリア",

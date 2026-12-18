@@ -4,7 +4,11 @@
     "COPYRIGHT": "Direitos de autor(C) DC. Tudo bem reservado.",
     "DEVELOPED_BY": "Desenvolvido por 0-don. Desenvolvido por Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "Nenhuma atualização disponível de momento",
-    "OFFICIAL_WEBSITE": "Site oficial"
+    "OFFICIAL_WEBSITE": "Site oficial",
+    "UPDATE_AVAILABLE": "A versão {{version}} está disponível",
+    "UPDATE_NOW": "Atualizar agora",
+    "UPDATING": "Atualizando...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Atualize pelo seu gerenciador de pacotes"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Copiar como HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Suprime as teclas de atalho globais quando outra aplicação está em modo de ecrã inteiro",
       "SWITCH_THEME": "Mudar tema",
       "SYSTEM": "Sistema",
-      "WINDOW_SCALE": "Escala de janela"
+      "WINDOW_SCALE": "Escala de janela",
+      "VERSION": "Versão"
     },
     "HISTORY": {
       "CLEAR_ALL": "Limpar tudo",

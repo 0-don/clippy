@@ -134,6 +134,8 @@ pub fn run() {
             window::commands::open_browser_url,
             window::commands::exit_app,
             window::commands::get_app_version,
+            updater::check_update,
+            updater::install_update,
             window::commands::get_db_info,
             window::commands::get_db_path,
             window::commands::get_config_path,

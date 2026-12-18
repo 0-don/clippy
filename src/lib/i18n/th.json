@@ -4,7 +4,11 @@
     "COPYRIGHT": "ลิขสิทธิ์ © DC. สงวนลิขสิทธิ์.",
     "DEVELOPED_BY": "พัฒนาโดย 0-don ขับเคลื่อนโดย Tauri",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "ไม่มีการอัพเดตใดๆ ในขณะนี้",
-    "OFFICIAL_WEBSITE": "เว็บไซต์อย่างเป็นทางการ"
+    "OFFICIAL_WEBSITE": "เว็บไซต์อย่างเป็นทางการ",
+    "UPDATE_AVAILABLE": "มีเวอร์ชัน {{version}} แล้ว",
+    "UPDATE_NOW": "อัปเดตตอนนี้",
+    "UPDATING": "กำลังอัปเดต...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "อัปเดตผ่านตัวจัดการแพ็กเกจของคุณ"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "คัดลอกเป็น HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "ระงับปุ่มลัดทั่วไปเมื่อแอปพลิเคชันอื่นอยู่ในโหมดเต็มหน้าจอ",
       "SWITCH_THEME": "เปลี่ยนธีม",
       "SYSTEM": "ระบบ",
-      "WINDOW_SCALE": "เครื่องชั่งหน้าต่าง"
+      "WINDOW_SCALE": "เครื่องชั่งหน้าต่าง",
+      "VERSION": "เวอร์ชัน"
     },
     "HISTORY": {
       "CLEAR_ALL": "ล้างทั้งหมด",

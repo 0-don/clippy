@@ -4,7 +4,11 @@
     "COPYRIGHT": "कॉपीराइट(सी) डीसी. सभी अधिकार सुरक्षित.",
     "DEVELOPED_BY": "0-don द्वारा विकसित। Tauri द्वारा संचालित।",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "वर्तमान में कोई अपडेट उपलब्ध नहीं है",
-    "OFFICIAL_WEBSITE": "आधिकारिक वेबसाइट"
+    "OFFICIAL_WEBSITE": "आधिकारिक वेबसाइट",
+    "UPDATE_AVAILABLE": "संस्करण {{version}} उपलब्ध है",
+    "UPDATE_NOW": "अभी अपडेट करें",
+    "UPDATING": "अपडेट हो रहा है...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "इसे अपने पैकेज मैनेजर से अपडेट करें"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "HTML के रूप में कॉपी करें",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "जब कोई अन्य एप्लिकेशन पूर्णस्क्रीन मोड में हो तो वैश्विक हॉटकी को दबाता है",
       "SWITCH_THEME": "थीम बदलें",
       "SYSTEM": "प्रणाली",
-      "WINDOW_SCALE": "विंडो स्केल"
+      "WINDOW_SCALE": "विंडो स्केल",
+      "VERSION": "संस्करण"
     },
     "HISTORY": {
       "CLEAR_ALL": "सभी साफ करें",

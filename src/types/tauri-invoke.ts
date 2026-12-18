@@ -74,6 +74,8 @@ export enum InvokeCommand {
 
   // App info commands
   GetAppVersion = "get_app_version",
+  CheckUpdate = "check_update",
+  InstallUpdate = "install_update",
   GetDbInfo = "get_db_info",
   GetDbPath = "get_db_path",
   GetConfigPath = "get_config_path",
@@ -257,6 +259,14 @@ export interface TauriInvokeCommands {
   [InvokeCommand.GetAppVersion]: {
     args: undefined;
     return: string;
+  };
+  [InvokeCommand.CheckUpdate]: {
+    args: undefined;
+    return: { version: string; installable: boolean } | null;
+  };
+  [InvokeCommand.InstallUpdate]: {
+    args: undefined;
+    return: void;
   };
   [InvokeCommand.GetDbInfo]: {
     args: undefined;

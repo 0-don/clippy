@@ -4,7 +4,11 @@
     "COPYRIGHT": "Copyright(C) DC. Alle rechten voorbehouden.",
     "DEVELOPED_BY": "Ontwikkeld door 0-don. Powered by Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "Momenteel geen updates beschikbaar",
-    "OFFICIAL_WEBSITE": "Officiële website"
+    "OFFICIAL_WEBSITE": "Officiële website",
+    "UPDATE_AVAILABLE": "Versie {{version}} is beschikbaar",
+    "UPDATE_NOW": "Nu bijwerken",
+    "UPDATING": "Bijwerken...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Werk het bij via je pakketbeheerder"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Kopiëren als HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Onderdrukt globale sneltoetsen wanneer een andere applicatie op volledig scherm staat",
       "SWITCH_THEME": "Thema wisselen",
       "SYSTEM": "SYSTEEM",
-      "WINDOW_SCALE": "Venster schaal"
+      "WINDOW_SCALE": "Venster schaal",
+      "VERSION": "Versie"
     },
     "HISTORY": {
       "CLEAR_ALL": "Wis alles",

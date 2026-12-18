@@ -4,7 +4,11 @@
     "COPYRIGHT": "Copyright(C) DC. All right reserved.",
     "DEVELOPED_BY": "Developed by 0-don. Powered by Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "No updates currently available",
-    "OFFICIAL_WEBSITE": "Official Website"
+    "OFFICIAL_WEBSITE": "Official Website",
+    "UPDATE_AVAILABLE": "Version {{version}} is available",
+    "UPDATE_NOW": "Update now",
+    "UPDATING": "Updating...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Update it through your package manager"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Copy as HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Suppresses global hotkeys when another application is in fullscreen mode",
       "SWITCH_THEME": "Switch Theme",
       "SYSTEM": "System",
-      "WINDOW_SCALE": "Window scale"
+      "WINDOW_SCALE": "Window scale",
+      "VERSION": "Version"
     },
     "HISTORY": {
       "CLEAR_ALL": "Clear All",

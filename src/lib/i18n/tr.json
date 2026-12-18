@@ -4,7 +4,11 @@
     "COPYRIGHT": "Telif Hakkı(C) DC. Tüm hakları saklıdır.",
     "DEVELOPED_BY": "0-don tarafından geliştirildi. Tauri tarafından destekleniyor.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "Şu anda herhangi bir güncelleme mevcut değil",
-    "OFFICIAL_WEBSITE": "Resmi Web Sitesi"
+    "OFFICIAL_WEBSITE": "Resmi Web Sitesi",
+    "UPDATE_AVAILABLE": "{{version}} sürümü kullanılabilir",
+    "UPDATE_NOW": "Şimdi güncelle",
+    "UPDATING": "Güncelleniyor...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Paket yöneticinle güncelle"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "HTML olarak kopyala",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Başka bir uygulama tam ekran modundayken genel kısayol tuşlarını bastırır",
       "SWITCH_THEME": "Tema Değiştir",
       "SYSTEM": "Sistem",
-      "WINDOW_SCALE": "Pencere ölçeği"
+      "WINDOW_SCALE": "Pencere ölçeği",
+      "VERSION": "Sürüm"
     },
     "HISTORY": {
       "CLEAR_ALL": "Tümünü temizle",

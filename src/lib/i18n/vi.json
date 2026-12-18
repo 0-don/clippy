@@ -4,7 +4,11 @@
     "COPYRIGHT": "Bản quyền (C) DC. Mọi quyền được bảo lưu.",
     "DEVELOPED_BY": "Được phát triển bởi 0-don. Được hỗ trợ bởi Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "Hiện tại không có bản cập nhật nào",
-    "OFFICIAL_WEBSITE": "Trang web chính thức"
+    "OFFICIAL_WEBSITE": "Trang web chính thức",
+    "UPDATE_AVAILABLE": "Đã có phiên bản {{version}}",
+    "UPDATE_NOW": "Cập nhật ngay",
+    "UPDATING": "Đang cập nhật...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Hãy cập nhật qua trình quản lý gói"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Sao chép dưới dạng HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Chặn các phím tắt toàn cục khi ứng dụng khác đang ở chế độ toàn màn hình",
       "SWITCH_THEME": "Chuyển đổi chủ đề",
       "SYSTEM": "Hệ thống",
-      "WINDOW_SCALE": "Tỷ lệ cửa sổ"
+      "WINDOW_SCALE": "Tỷ lệ cửa sổ",
+      "VERSION": "Phiên bản"
     },
     "HISTORY": {
       "CLEAR_ALL": "Làm sạch tất cả",

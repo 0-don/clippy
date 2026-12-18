@@ -4,7 +4,11 @@
     "COPYRIGHT": "কপিরাইট(C) ডিসি। সব অধিকার সংরক্ষিত.",
     "DEVELOPED_BY": "0-ডন দ্বারা বিকাশিত। তৌরি দ্বারা চালিত.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "কোন আপডেট বর্তমানে উপলব্ধ",
-    "OFFICIAL_WEBSITE": "অফিসিয়াল ওয়েবসাইট"
+    "OFFICIAL_WEBSITE": "অফিসিয়াল ওয়েবসাইট",
+    "UPDATE_AVAILABLE": "সংস্করণ {{version}} উপলব্ধ",
+    "UPDATE_NOW": "এখনই আপডেট করুন",
+    "UPDATING": "আপডেট হচ্ছে...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "আপনার প্যাকেজ ম্যানেজার দিয়ে আপডেট করুন"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "HTML হিসাবে কপি করুন",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "অন্য অ্যাপ্লিকেশন পূর্ণস্ক্রীন মোডে থাকলে গ্লোবাল হটকিগুলি দমন করে",
       "SWITCH_THEME": "থিম পরিবর্তন করুন",
       "SYSTEM": "সিস্টেম",
-      "WINDOW_SCALE": "উইন্ডো স্কেল"
+      "WINDOW_SCALE": "উইন্ডো স্কেল",
+      "VERSION": "সংস্করণ"
     },
     "HISTORY": {
       "CLEAR_ALL": "সমস্ত সাফ করুন",

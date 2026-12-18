@@ -1,11 +1,13 @@
 use crate::app::global::get_app;
+use crate::error::AppError;
 use crate::prelude::*;
 use crate::settings::service::get_global_settings;
 use common::types::enums::Language;
+use serde::Serialize;
 use std::time::Duration;
 use tauri::utils::{config::BundleType, platform::bundle_type};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
@@ -61,6 +63,40 @@ async fn check(declined: &mut Option<String>) -> tauri_plugin_updater::Result<()
         return Ok(());
     }
 
+    install(update).await
+}
+
+async fn install(update: Update) -> tauri_plugin_updater::Result<()> {
     update.download_and_install(|_, _| {}, || {}).await?;
     get_app().restart()
+}
+
+#[derive(Serialize)]
+pub struct UpdateInfo {
+    version: String,
+    installable: bool,
+}
+
+/// Package manager installs see the new version too, they just cannot install it.
+#[tauri::command]
+pub async fn check_update() -> Option<UpdateInfo> {
+    let update = get_app().updater().ok()?.check().await.ok()??;
+    Some(UpdateInfo {
+        version: update.version,
+        installable: from_github_release(),
+    })
+}
+
+#[tauri::command]
+pub async fn install_update() -> Result<(), AppError> {
+    if !from_github_release() {
+        return Err(AppError::new("installed by a package manager"));
+    }
+    let run = async {
+        match get_app().updater()?.check().await? {
+            Some(update) => install(update).await,
+            None => Ok(()),
+        }
+    };
+    run.await.map_err(|e| AppError::new(e.to_string()))
 }

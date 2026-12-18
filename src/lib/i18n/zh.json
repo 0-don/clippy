@@ -4,7 +4,11 @@
     "COPYRIGHT": "版权所有(C) DC，保留所有权利。",
     "DEVELOPED_BY": "由 0-don 开发。基于 Tauri。",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "当前没有可用更新",
-    "OFFICIAL_WEBSITE": "官方网站"
+    "OFFICIAL_WEBSITE": "官方网站",
+    "UPDATE_AVAILABLE": "版本 {{version}} 现已推出",
+    "UPDATE_NOW": "立即更新",
+    "UPDATING": "正在更新……",
+    "UPDATE_VIA_PACKAGE_MANAGER": "请通过包管理器更新"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "复制为 HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "当其他应用处于全屏模式时，抑制全局热键",
       "SWITCH_THEME": "切换主题",
       "SYSTEM": "系统",
-      "WINDOW_SCALE": "窗口缩放"
+      "WINDOW_SCALE": "窗口缩放",
+      "VERSION": "版本"
     },
     "HISTORY": {
       "CLEAR_ALL": "全部清除",

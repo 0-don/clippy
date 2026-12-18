@@ -4,6 +4,7 @@ import icon from "./assets/clippy.png";
 import LanguageProvider, {
   useLanguage,
 } from "./components/provider/language-provider";
+import { UpdateStatus } from "./components/utils/update-status";
 import { invokeCommand } from "./lib/tauri";
 import "./styles.css";
 import { InvokeCommand } from "./types/tauri-invoke";
@@ -20,7 +21,7 @@ const About = () => {
     <div class="bg-background text-foreground absolute flex h-full w-full flex-col items-center justify-center space-y-2">
       <img src={icon} alt="logo" width="300px" />
       <h1 class="text-xl font-bold">{version()}</h1>
-      <h2 class="text-base">{t("ABOUT.NO_UPDATES_CURRENTLY_AVAILABLE")}</h2>
+      <UpdateStatus />
       <a
         href="#"
         onClick={() =>

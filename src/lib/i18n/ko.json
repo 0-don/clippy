@@ -4,7 +4,11 @@
     "COPYRIGHT": "저작권(C) DC. 모든 권리 보유.",
     "DEVELOPED_BY": "0-don이 개발했습니다. Tauri가 지원합니다.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "현재 사용 가능한 업데이트가 없습니다.",
-    "OFFICIAL_WEBSITE": "공식 웹사이트"
+    "OFFICIAL_WEBSITE": "공식 웹사이트",
+    "UPDATE_AVAILABLE": "버전 {{version}}을(를) 사용할 수 있습니다",
+    "UPDATE_NOW": "지금 업데이트",
+    "UPDATING": "업데이트 중...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "패키지 관리자로 업데이트하세요"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "HTML로 복사",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "다른 애플리케이션이 전체 화면 모드일 때 전역 단축키를 억제합니다",
       "SWITCH_THEME": "테마 변경",
       "SYSTEM": "체계",
-      "WINDOW_SCALE": "창 크기"
+      "WINDOW_SCALE": "창 크기",
+      "VERSION": "버전"
     },
     "HISTORY": {
       "CLEAR_ALL": "모두 지우기",

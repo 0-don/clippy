@@ -4,7 +4,11 @@
     "COPYRIGHT": "Copyright(C) DC. Wszelkie prawa zastrzeżone.",
     "DEVELOPED_BY": "Opracowane przez 0-don. Obsługiwane przez Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "Brak dostępnych aktualizacji",
-    "OFFICIAL_WEBSITE": "Oficjalna strona internetowa"
+    "OFFICIAL_WEBSITE": "Oficjalna strona internetowa",
+    "UPDATE_AVAILABLE": "Dostępna jest wersja {{version}}",
+    "UPDATE_NOW": "Aktualizuj teraz",
+    "UPDATING": "Aktualizowanie...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Zaktualizuj przez menedżer pakietów"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Kopiuj jako HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Tłumi globalne skróty klawiszowe, gdy inna aplikacja jest w trybie pełnoekranowym",
       "SWITCH_THEME": "Zmień motyw",
       "SYSTEM": "System",
-      "WINDOW_SCALE": "Skala okna"
+      "WINDOW_SCALE": "Skala okna",
+      "VERSION": "Wersja"
     },
     "HISTORY": {
       "CLEAR_ALL": "Wyczyść wszystko",

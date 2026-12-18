@@ -1,5 +1,5 @@
 import { CgDisplayFlex } from "solid-icons/cg";
-import { FiDroplet, FiMoon, FiSliders } from "solid-icons/fi";
+import { FiDroplet, FiInfo, FiMoon, FiSliders } from "solid-icons/fi";
 import { HiOutlineWindow, HiSolidCog8Tooth } from "solid-icons/hi";
 import { IoColorPaletteOutline, IoLanguageOutline } from "solid-icons/io";
 import { RiDeviceKeyboardFill } from "solid-icons/ri";
@@ -9,7 +9,7 @@ import {
   TbOutlineTooltip,
 } from "solid-icons/tb";
 import { VsRocket } from "solid-icons/vs";
-import { Component, onSettled, Show } from "solid-js";
+import { Component, createSignal, onSettled, Show } from "solid-js";
 import { msg } from "../../../lib/i18n";
 import { invokeCommand } from "../../../lib/tauri";
 import { AppStore } from "../../../store/app-store";
@@ -35,6 +35,7 @@ import { Toggle } from "../../elements/toggle";
 import { useLanguage } from "../../provider/language-provider";
 import { DarkMode } from "../../utils/dark-mode";
 import { Shortcut } from "../../utils/shortcut";
+import { UpdateStatus } from "../../utils/update-status";
 
 interface SettingsGeneralProps {}
 
@@ -53,7 +54,12 @@ export const SettingsGeneral: Component<SettingsGeneralProps> = ({}) => {
     );
   };
 
-  onSettled(() => () => clearTimeout(glassPersistTimer));
+  const [version, setVersion] = createSignal("");
+
+  onSettled(() => {
+    void invokeCommand(InvokeCommand.GetAppVersion).then(setVersion);
+    return () => clearTimeout(glassPersistTimer);
+  });
 
   return (
     <Show when={SettingsStore.settings()}>
@@ -331,6 +337,13 @@ export const SettingsGeneral: Component<SettingsGeneralProps> = ({}) => {
               });
             }}
           />
+        </div>
+      </TextBlock>
+
+      <TextBlock Icon={FiInfo} title={t("SETTINGS.GENERAL.VERSION")}>
+        <div class="flex items-center justify-between space-x-2 px-5 pb-5">
+          <h6 class="text-sm font-semibold">Clippy {version()}</h6>
+          <UpdateStatus />
         </div>
       </TextBlock>
     </Show>

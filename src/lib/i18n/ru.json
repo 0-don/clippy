@@ -4,7 +4,11 @@
     "COPYRIGHT": "Авторские права (C) DC. Все права защищены.",
     "DEVELOPED_BY": "Разработано 0-don. Работает на Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "В настоящее время обновлений нет.",
-    "OFFICIAL_WEBSITE": "Официальный сайт"
+    "OFFICIAL_WEBSITE": "Официальный сайт",
+    "UPDATE_AVAILABLE": "Доступна версия {{version}}",
+    "UPDATE_NOW": "Обновить сейчас",
+    "UPDATING": "Обновление...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Обновите через менеджер пакетов"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Копировать как HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Подавляет глобальные горячие клавиши, когда другое приложение в полноэкранном режиме",
       "SWITCH_THEME": "Сменить тему",
       "SYSTEM": "Система",
-      "WINDOW_SCALE": "Масштаб окна"
+      "WINDOW_SCALE": "Масштаб окна",
+      "VERSION": "Версия"
     },
     "HISTORY": {
       "CLEAR_ALL": "Очистить все",

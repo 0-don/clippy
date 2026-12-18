@@ -4,7 +4,11 @@
     "COPYRIGHT": "Copyright (C) DC. Tous droits réservés.",
     "DEVELOPED_BY": "Développé par 0-don. Propulsé par Tauri.",
     "NO_UPDATES_CURRENTLY_AVAILABLE": "Aucune mise à jour disponible actuellement",
-    "OFFICIAL_WEBSITE": "Site officiel"
+    "OFFICIAL_WEBSITE": "Site officiel",
+    "UPDATE_AVAILABLE": "La version {{version}} est disponible",
+    "UPDATE_NOW": "Mettre à jour",
+    "UPDATING": "Mise à jour...",
+    "UPDATE_VIA_PACKAGE_MANAGER": "Mets-le à jour avec ton gestionnaire de paquets"
   },
   "CLIPBOARD": {
     "COPY_AS_HTML": "Copier en HTML",
@@ -213,7 +217,8 @@
       "SUPPRESS_HOTKEY_ON_FULLSCREEN_INFO": "Supprime les raccourcis clavier globaux lorsqu'une autre application est en mode plein écran",
       "SWITCH_THEME": "Changer de thème",
       "SYSTEM": "Système",
-      "WINDOW_SCALE": "Échelle de fenêtre"
+      "WINDOW_SCALE": "Échelle de fenêtre",
+      "VERSION": "Version"
     },
     "HISTORY": {
       "CLEAR_ALL": "Tout effacer",
