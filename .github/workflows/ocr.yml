@@ -1,0 +1,32 @@
+name: ocr
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "src-tauri/ocr/**"
+      - "src-tauri/models/**"
+      - ".github/workflows/ocr.yml"
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Compare the OS engine with PP-OCR
+        working-directory: src-tauri
+        shell: bash
+        run: |
+          T=ocr/testdata
+          cargo run --release -p ocr --example compare -- models \
+            en:$T/en.png de:$T/de.png fr:$T/fr.png zh:$T/zh.png ja:$T/ja.png \
+            ru:$T/ru.png ko:$T/ko.png ar:$T/ar.png hi:$T/hi.png th:$T/th.png en:$T/mixed.png
