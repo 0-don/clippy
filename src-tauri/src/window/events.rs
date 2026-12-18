@@ -32,12 +32,12 @@ pub fn setup_window_event_listener() {
                         .is_err()
                     {
                         unregister_hotkeys(false);
-                        get_main_window()
-                            .emit(
-                                ListenEvent::EnableGlobalHotkeyEvent.to_string().as_str(),
-                                false,
-                            )
-                            .expect("failed to emit event");
+                        if let Err(e) = get_main_window().emit(
+                            ListenEvent::EnableGlobalHotkeyEvent.to_string().as_str(),
+                            false,
+                        ) {
+                            printlog!("window: failed to emit hotkey state: {e}");
+                        }
                         *get_hotkey_running() = false;
                     }
                 });
@@ -45,7 +45,12 @@ pub fn setup_window_event_listener() {
             WindowEvent::Focused(false) => {
                 tauri::async_runtime::spawn(async {
                     if cfg!(target_os = "linux") {
-                        std::thread::sleep(std::time::Duration::from_millis(100));
+                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    }
+
+                    // Showing the window can blur and refocus it within a few ms.
+                    if get_main_window().is_focused().unwrap_or(false) {
+                        return;
                     }
 
                     if *get_hotkey_running() {
@@ -57,7 +62,9 @@ pub fn setup_window_event_listener() {
                     }
 
                     if hide_on_blur() {
-                        get_main_window().hide().expect("failed to hide window");
+                        if let Err(e) = get_main_window().hide() {
+                            printlog!("window: failed to hide: {e}");
+                        }
                     }
 
                     unregister_hotkeys(false);
