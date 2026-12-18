@@ -21,23 +21,23 @@
   },
   "dependencies": {
     "@solid-primitives/i18n": "3.0.1",
-    "@solidjs/web": "2.0.4",
-    "@tauri-apps/api": "2.12.5",
+    "@solidjs/web": "2.0.5",
+    "@tauri-apps/api": "2.13.0",
     "dayjs": "1.11.23",
     "solid-icons": "2.0.0",
-    "solid-js": "2.0.4"
+    "solid-js": "2.0.5"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "4.3.5",
-    "@tauri-apps/cli": "2.12.6",
+    "@tauri-apps/cli": "2.13.1",
     "cross-env": "10.1.0",
     "husky": "9.1.7",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2",
-    "vite": "8.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
     "vite-plugin-checker": "1.1.0"
   }
 }
