@@ -2,6 +2,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Before any thread exists. glibc otherwise keeps up to 8 arenas per core
+    // and raises the mmap threshold after the first big free, so freed OCR and
+    // image buffers stayed resident (34 x 64 MiB arenas after a day).
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    unsafe {
+        libc::mallopt(libc::M_ARENA_MAX, 2);
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 128 * 1024);
+    }
+
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(code) = tauri_app_lib::cli::run_client(&args) {
         std::process::exit(code);
