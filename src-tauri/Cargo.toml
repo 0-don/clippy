@@ -96,13 +96,14 @@ ocr = { path = "ocr" }
 iroh = { version = "1.4.1", features = ["platform-verifier"] }
 gethostname = "1"
 dirs = "7"
+tauri-plugin-updater = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Reads _NET_ACTIVE_WINDOW to remember which window to paste into.
 x11rb = "0"
 # Not used directly: enables the StatusNotifierItem backend on the tray-icon
 # that tauri pulls in, so the tray reports left clicks.
-tray-icon = { version = "0", default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.25", default-features = false, features = ["ksni"] }
 # malloc_trim, so memory the OCR models free goes back to the system.
 libc = "0.2"
 

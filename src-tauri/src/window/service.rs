@@ -226,67 +226,29 @@ fn update_main_window_position() -> tauri::Result<()> {
 
 fn position_window_near_cursor() -> tauri::Result<()> {
     let window = get_main_window();
+    let cursor = window.cursor_position()?;
 
-    let cursor_position = window.cursor_position()?;
-    // The window reports 0x0 until it has been shown at least once, so
-    // the size it is about to be given is used instead. Reading it back
-    // would clamp against nothing and push the window off screen.
-    let window_size = calculate_logical_size(MAIN_WINDOW_X, MAIN_WINDOW_Y);
-
-    let containing_monitor = window
-        .available_monitors()?
-        .into_iter()
-        .find(|monitor| {
-            let pos = monitor.position();
-            let size = monitor.size();
-            let monitor_x_range = pos.x..(pos.x + size.width as i32);
-            let monitor_y_range = pos.y..(pos.y + size.height as i32);
-
-            monitor_x_range.contains(&(cursor_position.x as i32))
-                && monitor_y_range.contains(&(cursor_position.y as i32))
-        })
+    let monitor = window
+        .monitor_from_point(cursor.x, cursor.y)?
         .or(window.primary_monitor()?);
-    let Some(containing_monitor) = containing_monitor else {
+    let Some(monitor) = monitor else {
         return Ok(());
     };
 
-    let scale_factor = containing_monitor.scale_factor();
-    let monitor_pos = containing_monitor.position();
-    let monitor_size = containing_monitor.size();
+    // The window reports 0x0 until it has been shown once, so clamp against
+    // the size it is about to get. Monitor and cursor are both physical pixels,
+    // the work area keeps it off the taskbar.
+    let size = calculate_logical_size(MAIN_WINDOW_X, MAIN_WINDOW_Y)
+        .to_physical::<i32>(monitor.scale_factor());
+    let area = monitor.work_area();
+    let (left, top) = (area.position.x, area.position.y);
+    let right = left + area.size.width as i32 - size.width;
+    let bottom = top + area.size.height as i32 - size.height;
 
-    #[cfg(windows)]
-    let (cursor_x, cursor_y) = (
-        cursor_position.x / scale_factor,
-        cursor_position.y / scale_factor,
-    );
-    #[cfg(not(windows))]
-    let (cursor_x, cursor_y) = (cursor_position.x, cursor_position.y);
-
-    let pos = PhysicalPosition::new(
-        (cursor_x * scale_factor) as i32,
-        (cursor_y * scale_factor) as i32,
-    );
-
-    let monitor_bounds = (
-        (monitor_pos.x as f64 * scale_factor) as i32,
-        (monitor_pos.y as f64 * scale_factor) as i32,
-        ((monitor_pos.x as f64 + monitor_size.width as f64) * scale_factor) as i32,
-        ((monitor_pos.y as f64 + monitor_size.height as f64) * scale_factor) as i32,
-    );
-
-    let window_width = (window_size.width as f64 * scale_factor) as i32;
-    let window_height = (window_size.height as f64 * scale_factor) as i32;
-
-    let final_pos = PhysicalPosition::new(
-        pos.x
-            .max(monitor_bounds.0)
-            .min(monitor_bounds.2 - window_width),
-        pos.y
-            .max(monitor_bounds.1)
-            .min(monitor_bounds.3 - window_height),
-    );
-
-    window.set_position(final_pos)
+    window.set_position(PhysicalPosition::new(
+        (cursor.x as i32).min(right).max(left),
+        (cursor.y as i32).min(bottom).max(top),
+    ))
 }
 
 pub fn calculate_thumbnail_dimensions(width: u32, height: u32) -> (u32, u32) {

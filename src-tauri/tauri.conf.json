@@ -88,7 +88,8 @@
           "Dutch"
         ]
       }
-    }
+    },
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "oauth": {
@@ -96,6 +97,12 @@
         "clientId": "%TAURI_GOOGLE_CLIENT_ID%",
         "clientSecret": "%TAURI_GOOGLE_CLIENT_SECRET%"
       }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhDNjQ2MjY3MTBFQkYzNkMKUldSczgrc1FaMkprakhmWjlTVGc3Q2Y1MllTYmJ3NEh2cjJpVFBhamJyeis5KzlnSVZjcFY3aDIK",
+      "endpoints": [
+        "https://github.com/0-don/clippy/releases/latest/download/latest.json"
+      ]
     }
   }
 }
