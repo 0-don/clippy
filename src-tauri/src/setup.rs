@@ -10,6 +10,7 @@ use crate::hotkeys::state::HotkeyState;
 use crate::p2p::setup_p2p;
 use crate::settings::service::{autostart, setup_settings};
 use crate::sync::service::setup_sync_interval;
+use crate::updater::setup_updater;
 use crate::window::events::setup_window_event_listener;
 use crate::window::service::setup_window;
 use crate::window::tray::setup_system_tray;
@@ -44,6 +45,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
     setup_sync_interval();
     setup_p2p();
     setup_cli_server();
+    setup_updater();
 
     init_encryption_password_lock();
 

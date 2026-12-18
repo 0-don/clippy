@@ -27,6 +27,114 @@ impl Language {
     }
 }
 
+pub struct UpdateLabels {
+    pub message: &'static str,
+    pub install: &'static str,
+    pub later: &'static str,
+}
+
+impl Language {
+    pub fn update_labels(&self) -> UpdateLabels {
+        match self {
+            Language::English => UpdateLabels {
+                message: "Clippy {version} is available. Install it now and restart?",
+                install: "Install",
+                later: "Later",
+            },
+            Language::Mandarin => UpdateLabels {
+                message: "Clippy {version} 已发布。现在安装并重启吗？",
+                install: "安装",
+                later: "稍后",
+            },
+            Language::Hindi => UpdateLabels {
+                message: "Clippy {version} उपलब्ध है। अभी इंस्टॉल करके फिर से शुरू करें?",
+                install: "इंस्टॉल करें",
+                later: "बाद में",
+            },
+            Language::Spanish => UpdateLabels {
+                message: "Clippy {version} está disponible. ¿Instalar ahora y reiniciar?",
+                install: "Instalar",
+                later: "Más tarde",
+            },
+            Language::French => UpdateLabels {
+                message: "Clippy {version} est disponible. Installer maintenant et redémarrer ?",
+                install: "Installer",
+                later: "Plus tard",
+            },
+            Language::Arabic => UpdateLabels {
+                message: "Clippy {version} متاح. هل تريد تثبيته الآن وإعادة التشغيل؟",
+                install: "تثبيت",
+                later: "لاحقًا",
+            },
+            Language::Bengali => UpdateLabels {
+                message: "Clippy {version} উপলব্ধ। এখনই ইনস্টল করে পুনরায় চালু করবেন?",
+                install: "ইনস্টল করুন",
+                later: "পরে",
+            },
+            Language::Portuguese => UpdateLabels {
+                message: "Clippy {version} está disponível. Instalar agora e reiniciar?",
+                install: "Instalar",
+                later: "Mais tarde",
+            },
+            Language::Russian => UpdateLabels {
+                message: "Доступна версия Clippy {version}. Установить сейчас и перезапустить?",
+                install: "Установить",
+                later: "Позже",
+            },
+            Language::Urdu => UpdateLabels {
+                message: "Clippy {version} دستیاب ہے۔ ابھی انسٹال کر کے دوبارہ شروع کریں؟",
+                install: "انسٹال کریں",
+                later: "بعد میں",
+            },
+            Language::Japanese => UpdateLabels {
+                message: "Clippy {version} が利用可能です。今すぐインストールして再起動しますか？",
+                install: "インストール",
+                later: "後で",
+            },
+            Language::German => UpdateLabels {
+                message: "Clippy {version} ist verfügbar. Jetzt installieren und neu starten?",
+                install: "Installieren",
+                later: "Später",
+            },
+            Language::Korean => UpdateLabels {
+                message: "Clippy {version}을(를) 사용할 수 있습니다. 지금 설치하고 다시 시작할까요?",
+                install: "설치",
+                later: "나중에",
+            },
+            Language::Vietnamese => UpdateLabels {
+                message: "Clippy {version} đã có. Cài đặt ngay và khởi động lại?",
+                install: "Cài đặt",
+                later: "Để sau",
+            },
+            Language::Turkish => UpdateLabels {
+                message: "Clippy {version} kullanılabilir. Şimdi yüklenip yeniden başlatılsın mı?",
+                install: "Yükle",
+                later: "Daha sonra",
+            },
+            Language::Italian => UpdateLabels {
+                message: "Clippy {version} è disponibile. Installare ora e riavviare?",
+                install: "Installa",
+                later: "Più tardi",
+            },
+            Language::Thai => UpdateLabels {
+                message: "Clippy {version} พร้อมใช้งานแล้ว ติดตั้งและรีสตาร์ทตอนนี้ไหม",
+                install: "ติดตั้ง",
+                later: "ภายหลัง",
+            },
+            Language::Polish => UpdateLabels {
+                message: "Clippy {version} jest dostępny. Zainstalować teraz i uruchomić ponownie?",
+                install: "Zainstaluj",
+                later: "Później",
+            },
+            Language::Dutch => UpdateLabels {
+                message: "Clippy {version} is beschikbaar. Nu installeren en opnieuw starten?",
+                install: "Installeren",
+                later: "Later",
+            },
+        }
+    }
+}
+
 pub struct TrayLabels {
     pub open: &'static str,
     pub quit: &'static str,
